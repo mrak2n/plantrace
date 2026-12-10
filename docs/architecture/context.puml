@@ -1,0 +1,6 @@
+@startuml
+!include <C4/C4_Context>
+Person(agent, "Риелтор", "Выбирает план, проверяет границы и названия")
+System(plantrace, "Plantrace", "Из растра в редактируемую схему квартиры")
+Rel(agent, plantrace, "Открывает локальный файл, сверяет схему, получает PNG и JSON")
+@enduml

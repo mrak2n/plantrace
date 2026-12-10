@@ -25,6 +25,7 @@ hello = hello.replace("{{image}}",sample).replace("{{lines}}","".join(lines))
 
 ui = root/"frontend/prototype"
 samples = ["data:image/png;base64,"+base64.b64encode(next(cases.glob(f"S{i:02}-*.png")).read_bytes()).decode() for i in [1,2,3]]
+samples.append("data:image/png;base64,"+base64.b64encode((root/"docs/experiments/outline.png").read_bytes()).decode())
 html = (ui/"index.html").read_text()
 for key,value in {"css":(ui/"style.css").read_text(),"samples":json.dumps(samples),
                   "core":(root/"frontend/core.js").read_text(),"app":(ui/"editor.js").read_text()}.items():

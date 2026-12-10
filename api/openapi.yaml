@@ -1,0 +1,100 @@
+openapi: 3.1.0
+info:
+  title: Plantrace local evaluation API
+  version: 1.0.0
+  description: Local test adapter only. The public editor calls the same function in memory.
+servers:
+  - url: http://127.0.0.1:8081
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {const: ok}
+  /v1/trace:
+    post:
+      operationId: trace
+      description: Grayscale bytes, row-major from top left. Maximum 1600000 pixels and 2200000 request bytes. A readable request with poor image quality returns retry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [width, height, pixels]
+              properties:
+                width: {type: integer, minimum: 1, maximum: 1600}
+                height: {type: integer, minimum: 1, maximum: 1600}
+                pixels: {type: string, contentEncoding: base64, description: One byte per pixel}
+            example: {width: 1, height: 1, pixels: /w==}
+      responses:
+        '200':
+          description: Review the proposed lines or replace the input
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Result'}
+        '400': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+components:
+  responses:
+    Error:
+      description: Invalid JSON or dimensions (400), too large (413), wrong media type (415)
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string, enum: [shape, pixels, invalid_input, size, json_required]}
+  schemas:
+    Point:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items: {type: integer, minimum: 0}
+    Segment:
+      type: object
+      additionalProperties: false
+      required: [kind, a, b]
+      properties:
+        kind: {enum: [wall, door, window]}
+        swing: {type: integer, enum: [-1, 1], description: Optional visible door arc sign about endpoint a in image coordinates}
+        a: {$ref: '#/components/schemas/Point'}
+        b: {$ref: '#/components/schemas/Point'}
+    Result:
+      type: object
+      additionalProperties: false
+      required: [status, message, width, height, segments, labels, outline]
+      properties:
+        status: {enum: [review, retry]}
+        message: {type: string, minLength: 1}
+        width: {type: integer}
+        height: {type: integer}
+        labels: {type: array, maxItems: 0}
+        segments:
+          type: array
+          items: {$ref: '#/components/schemas/Segment'}
+        outline:
+          type: array
+          items: {$ref: '#/components/schemas/Point'}
+      if:
+        properties:
+          status: {const: retry}
+      then:
+        properties:
+          segments: {maxItems: 0}
+          outline: {maxItems: 0}
+      else:
+        properties:
+          segments: {minItems: 3}
+          outline: {minItems: 3}

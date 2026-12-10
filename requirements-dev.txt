@@ -1,1 +1,4 @@
 Pillow>=10,<14
+openapi-spec-validator==0.9.0
+PyYAML>=6,<7
+jsonschema>=4.22,<5

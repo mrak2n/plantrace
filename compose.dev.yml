@@ -8,8 +8,40 @@ services:
     volumes: [".:/src:ro"]
     command: ["sh", "-ec", "python scripts/build.py /tmp/site && python -m http.server 8080 --directory /tmp/site"]
     ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
+    networks: [dev]
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health.json"]
       interval: 3s
       timeout: 2s
       retries: 12
+  api:
+    image: node:22-alpine
+    user: node
+    working_dir: /src
+    read_only: true
+    mem_limit: 384m
+    volumes: ["./api:/src/api:ro", "./frontend/core.js:/src/frontend/core.js:ro"]
+    environment: {BIND: 0.0.0.0}
+    command: ["node", "api/server.cjs"]
+    ports: ["127.0.0.1:${API_PORT:-8081}:8081"]
+    networks: [dev]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 12
+  schema:
+    image: python:3.12-alpine
+    network_mode: none
+    read_only: true
+    volumes: ["./database:/schema:ro", "draft_schema:/state"]
+    command: ["sh", "-ec", "python /schema/check.py /state/empty.db && exec tail -f /dev/null"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sqlite3; assert sqlite3.connect('/state/empty.db').execute('pragma user_version').fetchone()==(1,)"]
+      interval: 3s
+      timeout: 2s
+      retries: 12
+networks:
+  dev: {}
+volumes:
+  draft_schema: {}
