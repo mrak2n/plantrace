@@ -1,0 +1,16 @@
+.DS_Store
+.env*
+!.env.example
+*.docx
+*.pdf
+*.key
+*.pem
+*.log
+private/
+reports/
+.build/
+dist/
+node_modules/
+.venv/
+__pycache__/
+*.sqlite*
