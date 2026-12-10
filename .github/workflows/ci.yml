@@ -41,13 +41,17 @@ jobs:
           path: |
             results.jsonl
             evidence/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-site
+          path: dist/
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           path: dist
   publish:
     needs: verify
-    if: github.event_name == 'push' && github.repository == 'mrak2n/plantrace'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mrak2n/plantrace'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -56,23 +60,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
+    concurrency: pages
     steps:
-      - name: Keep the newest demo branch
-        id: choose
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          current=$(gh api "repos/$GITHUB_REPOSITORY/branches/$GITHUB_REF_NAME" --jq .commit.sha)
-          test "$current" = "$GITHUB_SHA" || exit 0
-          if [ "$GITHUB_REF_NAME" = lab1-solo-initiation ]; then
-            branches=$(gh api "repos/$GITHUB_REPOSITORY/branches" --jq '.[].name')
-            if echo "$branches" | grep -qx lab2-solo-design; then exit 0; fi
-          fi
-          echo "publish=yes" >> "$GITHUB_OUTPUT"
       - uses: actions/deploy-pages@v4
         id: deploy
-        if: steps.choose.outputs.publish == 'yes'
