@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Plantrace · Редактор планировки</title><style>{{css}}</style></head>
+<body><header><div class="wrap bar">
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#135e53"/><path d="M7 25V7h18v13l-5 5h-4V7M7 17h6M19 25h-4" fill="none" stroke="white" stroke-width="2.4"/></svg>Plantrace</div>
+<small>Обработка на устройстве</small><button class="primary" id="open">Загрузить план</button><input id="file" type="file" accept="image/png,image/jpeg" hidden>
+</div></header>
+<main class="wrap"><div class="intro"><div><h1>План квартиры</h1><p>Сверьте стены с оригиналом, подпишите комнаты и сохраните схему.</p></div>
+<div class="examples"><small>Учебные примеры</small><div class="group" id="examples"><button data-s="0">Простой</button><button data-s="1">С диагональю</button><button data-s="2">Бледный</button></div></div></div>
+<section class="pair">
+<article><div class="bar caption"><h2>Оригинал</h2><small id="source"></small></div><div class="paper"><img id="photo" alt="Исходный план" hidden></div></article>
+<article><div class="bar caption"><h2>Схема</h2><span id="state" role="status"></span></div><div class="paper" id="board">
+<svg id="drawing" xmlns="http://www.w3.org/2000/svg" aria-label="Редактируемая схема"></svg>
+<div id="retry" hidden><h3>Нужен другой снимок</h3><p id="reason"></p><button id="again">Выбрать файл</button></div></div></article>
+</section>
+<div class="bar meta"><small id="stats"></small><small id="measure"></small></div>
+<section id="controls">
+<div class="tools"><div class="group" id="tools"><button data-tool="select">Выбрать</button><button data-tool="wall">Стена</button><button data-tool="door">Дверь</button><button data-tool="window">Окно</button></div>
+<div class="name"><input id="name" aria-label="Название комнаты" maxlength="32" placeholder="Название комнаты"><button id="label">Подписать</button></div>
+<div class="actions"><button id="undo">Отменить</button><button id="remove">Удалить</button></div></div>
+<p id="hint" aria-live="polite"></p>
+<div class="bar finish"><label><input id="reviewed" type="checkbox"> Сверил контур, общие зоны и проёмы с оригиналом</label>
+<button id="json">Скачать JSON</button><button class="primary" id="png">Скачать PNG</button></div></section>
+<footer>PNG или JPEG до 10 МБ и 24 Мп. Для точной обводки снимайте лист сверху. При смене файла правки сбросятся. <a href="hello.html">Первый эксперимент</a></footer>
+</main><script>{{core}}</script><script>const samples={{samples}};</script><script>{{app}}</script></body></html>
