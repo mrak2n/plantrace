@@ -41,44 +41,38 @@ jobs:
           path: |
             results.jsonl
             evidence/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push'
         with:
-          name: public-site
-          path: dist/
+          path: dist
   publish:
     needs: verify
     if: github.event_name == 'push' && github.repository == 'mrak2n/plantrace'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     concurrency:
       group: pages
       cancel-in-progress: false
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: public-site
-          path: site
-      - name: Publish only the verified static build
+      - name: Keep the newest demo branch
+        id: choose
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          git init -q -b gh-pages public
-          cd public
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
-          echo "::add-mask::$auth"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
-          if git ls-remote --exit-code origin refs/heads/gh-pages; then
-            git fetch --depth=1 origin gh-pages
-            git checkout -B gh-pages FETCH_HEAD
+          current=$(gh api "repos/$GITHUB_REPOSITORY/branches/$GITHUB_REF_NAME" --jq .commit.sha)
+          test "$current" = "$GITHUB_SHA" || exit 0
+          if [ "$GITHUB_REF_NAME" = lab1-solo-initiation ]; then
+            branches=$(gh api "repos/$GITHUB_REPOSITORY/branches" --jq '.[].name')
+            if echo "$branches" | grep -qx lab2-solo-design; then exit 0; fi
           fi
-          if [ "$GITHUB_REF_NAME" = lab1-solo-initiation ] && [ -f editor.version ]; then exit 0; fi
-          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA" || exit 0
-          cp -R ../site/. .
-          touch .nojekyll
-          echo "$GITHUB_SHA" > revision.txt
-          git add .
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Publish $GITHUB_SHA"
-          git push origin HEAD:gh-pages
+          echo "publish=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/deploy-pages@v4
+        id: deploy
+        if: steps.choose.outputs.publish == 'yes'
