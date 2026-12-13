@@ -1,0 +1,38 @@
+@startuml
+entity plan {
+  * id : TEXT <<PK>>
+  --
+  width : INTEGER
+  height : INTEGER
+}
+entity revision {
+  * plan_id : TEXT <<PK,FK>>
+  * version : INTEGER <<PK>>
+  --
+  reviewed : INTEGER
+}
+entity segment {
+  * plan_id : TEXT <<PK,FK>>
+  * version : INTEGER <<PK,FK>>
+  * seq : INTEGER <<PK>>
+  --
+  kind : TEXT
+  swing : INTEGER
+  x1 : INTEGER
+  y1 : INTEGER
+  x2 : INTEGER
+  y2 : INTEGER
+}
+entity label {
+  * plan_id : TEXT <<PK,FK>>
+  * version : INTEGER <<PK,FK>>
+  * seq : INTEGER <<PK>>
+  --
+  text : TEXT
+  x : INTEGER
+  y : INTEGER
+}
+plan ||--o{ revision
+revision ||--o{ segment
+revision ||--o{ label
+@enduml

@@ -1,0 +1,4 @@
+{"id": "S01", "style": "solid", "core": {"wall": 7, "door": 1, "window": 1}, "status": "review", "mask": {"wall": 7, "door": 1, "window": 0}, "lines": {"wall": 7, "door": 1, "window": 0}}
+{"id": "S01", "style": "double", "core": {"wall": 0, "door": 0, "window": 0}, "status": "retry", "mask": {"wall": 5, "door": 1, "window": 0}, "lines": {"wall": 5, "door": 1, "window": 0}}
+{"id": "S02", "style": "solid", "core": {"wall": 8, "diagonal": true, "door": 1, "window": 1, "shared": true}, "status": "review", "mask": {"wall": 7, "diagonal": true, "door": 1, "window": 0, "shared": true}, "lines": {"wall": 7, "diagonal": true, "door": 1, "window": 0, "shared": true}}
+{"id": "S02", "style": "double", "core": {"wall": 0, "diagonal": false, "door": 0, "window": 0, "shared": false}, "status": "retry", "mask": {"wall": 4, "diagonal": true, "door": 1, "window": 0, "shared": true}, "lines": {"wall": 4, "diagonal": true, "door": 1, "window": 0, "shared": false}}

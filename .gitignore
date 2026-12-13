@@ -5,6 +5,13 @@
 *.pdf
 *.key
 *.pem
+*.pkl
+*.pth
+*.pt
+*.onnx
+*.safetensors
+*.webp
+.venv-ml/
 *.log
 private/
 reports/
@@ -14,3 +21,4 @@ node_modules/
 .venv/
 __pycache__/
 *.sqlite*
+evidence/

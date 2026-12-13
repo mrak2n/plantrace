@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+actor "Риелтор" as user
+rectangle Plantrace {
+  usecase "Получить черновик" as draft
+  usecase "Исправить геометрию" as edit
+  usecase "Подписать и выгрузить PNG" as export
+  usecase "Подтвердить сверку" as review
+  usecase "Повторить загрузку" as retry
+}
+user -- draft
+user -- edit
+user -- export
+user -- retry
+export ..> review : <<include>>
+edit ..> draft : <<extend>>\n[нужны правки]
+retry ..> draft : <<extend>>\n[слабый вход]
+@enduml
