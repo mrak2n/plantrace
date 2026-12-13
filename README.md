@@ -1,5 +1,9 @@
 # Plantrace · схема квартиры для объявления
 
+[ЛР1 постановка и эксперимент](https://github.com/mrak2n/plantrace/tree/lab1-solo-initiation)
+[ЛР2 редактор, архитектура и проверки](https://github.com/mrak2n/plantrace/tree/lab2-solo-design)
+https://github.com/mrak2n/plantrace/pulls
+
 [![CI](https://github.com/mrak2n/plantrace/actions/workflows/ci.yml/badge.svg?branch=lab1-solo-initiation)](https://github.com/mrak2n/plantrace/actions)
 [Открыть первый эксперимент](https://mrak2n.github.io/plantrace/hello.html) · [Карта проверки ЛР1](docs/lab1.md) · [Протокол до прогона](docs/experiments/protocol.md)
 

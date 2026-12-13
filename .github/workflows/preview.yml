@@ -1,0 +1,48 @@
+name: Publish reviewed demo
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/preview.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  REVIEW_RUN: "48639708516"
+  REVIEW_SHA: "1a7a4ea2c068bc08c427f5fe2c24c8efefa41db7"
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require this exact successful build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REVIEW_RUN" > run.json
+          jq -e --arg sha "$REVIEW_SHA" '.head_sha==$sha and .conclusion=="success" and .event=="push" and .name=="CI"' run.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-site
+          run-id: ${{ env.REVIEW_RUN }}
+          github-token: ${{ github.token }}
+          path: incoming
+      - name: Copy only reviewed static files
+        run: |
+          mkdir site
+          cp incoming/{index.html,hello.html,health.json} site/
+          echo "$REVIEW_SHA" > site/revision.txt
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: pages
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploy
