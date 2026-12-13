@@ -5,6 +5,13 @@
 *.pdf
 *.key
 *.pem
+*.pkl
+*.pth
+*.pt
+*.onnx
+*.safetensors
+*.webp
+.venv-ml/
 *.log
 private/
 reports/

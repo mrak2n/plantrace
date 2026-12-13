@@ -6,12 +6,14 @@ System_Boundary(plantrace, "Plantrace") {
   Container(web, "Статический сайт", "GitHub Pages или Compose", "Отдаёт интерфейс и синтетические образцы")
   Container(editor, "Редактор в браузере", "JavaScript, SVG, Canvas", "Распознаёт, редактирует и экспортирует")
   Container(api, "Локальный API проверки", "Node.js", "Только dev. Запускает то же ядро на сером растре")
+  Container(infer, "Эксперимент сегментации", "Python, PyTorch", "Локальный HTTP. Маска и кандидаты линий без экспорта")
   Container(migrate, "Адаптер SQLite", "Python", "Только dev. Владеет SQL, создаёт и проверяет схему", $tags="repo")
   ContainerDb(db, "Макет хранения", "SQLite", "Только dev. Схема версий без исходных изображений")
 }
 Rel(agent, editor, "Открывает файл устройства, сверяет и сохраняет PNG и JSON")
 Rel(editor, web, "Загружает приложение", "HTTPS или HTTP localhost")
 Rel(tester, api, "Проверяет синтетические запросы", "HTTP localhost")
+Rel(tester, infer, "Сравнивает модели на эталонах", "HTTP localhost")
 Rel(tester, migrate, "Запускает проверку миграции", "Compose")
 Rel(migrate, db, "Применяет схему и проверяет целостность", "SQLite")
 @enduml

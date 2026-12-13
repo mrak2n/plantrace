@@ -6,6 +6,27 @@ info:
 servers:
   - url: http://127.0.0.1:8081
 paths:
+  /research/segments:
+    servers:
+      - url: http://127.0.0.1:8791
+    post:
+      operationId: proposeSegments
+      description: Optional CPU experiment only. Single image up to 5 MB, 12 MP and 6000 px per side. No export, titles or inferred outline. Not served by Compose.
+      requestBody:
+        required: true
+        content:
+          image/webp: {schema: {type: string, format: binary}}
+          image/png: {schema: {type: string, format: binary}}
+          image/jpeg: {schema: {type: string, format: binary}}
+      responses:
+        '200':
+          description: Candidates requiring validation or request to replace the input
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Diagnostic'}
+        '400': {description: Invalid raster or unsupported request}
+        '413': {description: Invalid body length}
+        '415': {description: Unsupported type}
   /health:
     get:
       operationId: health
@@ -57,6 +78,33 @@ components:
             properties:
               error: {type: string, enum: [shape, pixels, invalid_input, size, json_required]}
   schemas:
+    Diagnostic:
+      type: object
+      additionalProperties: false
+      required: [status, message, segments, outline, labels, export, server_ms]
+      properties:
+        status: {enum: [diagnostic, retry]}
+        message: {type: string, minLength: 1}
+        width: {type: integer, minimum: 160, maximum: 960}
+        height: {type: integer, minimum: 160, maximum: 960}
+        segments:
+          type: array
+          maxItems: 500
+          items: {$ref: '#/components/schemas/Segment'}
+        outline: {type: array, maxItems: 0}
+        labels: {type: array, maxItems: 0}
+        export: {const: false}
+        server_ms: {type: number, minimum: 0}
+      if:
+        properties:
+          status: {const: retry}
+      then:
+        properties:
+          segments: {maxItems: 0}
+      else:
+        required: [width, height]
+        properties:
+          segments: {minItems: 3}
     Point:
       type: array
       minItems: 2
