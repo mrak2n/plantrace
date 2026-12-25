@@ -1,0 +1,106 @@
+"""Local editor roundtrip on dev. No training or changes to the golden set."""
+import json
+import os
+import tempfile
+from pathlib import Path
+from xml.etree import ElementTree
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = "http://127.0.0.1:" + str(int(os.getenv("PLANTRACE_PORT", "8874")))
+GOLDEN = Path("docs/quality/golden-dataset/images")
+
+
+def check(page, folder):
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.set_default_timeout(4500)
+    page.goto(BASE)
+    page.locator("#file").set_input_files(GOLDEN / "PT-035.png")
+    page.locator("#openEditor").click(timeout=15000)
+    stage = page.locator("#scene")
+
+    def click(x, y):
+        box = stage.bounding_box()
+        page.mouse.click(box["x"]+box["width"]*x, box["y"]+box["height"]*y)
+
+    def download(button, name):
+        with page.expect_download() as result:
+            page.locator(button).click()
+        path = folder / name
+        result.value.save_as(path)
+        return path
+
+    def move(selector):
+        box = stage.locator(selector).first.bounding_box()
+        x, y = box["x"] + box["width"]/2, box["y"] + box["height"]/2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x+18, y+9, steps=4)
+        page.mouse.up()
+
+    page.locator('[data-tool="outline"]').click()
+    start = stage.locator("circle").first.get_attribute("cx")
+    move("circle")
+    assert start != stage.locator("circle").first.get_attribute("cx")
+    page.locator("#undo").click()
+    page.locator("#redo").click()
+    page.locator('[data-tool="measure"]').click()
+    click(.2,.3)
+    click(.5,.3)
+    page.locator("#centimeters").fill("450")
+    page.locator("#rulerForm button.primary").click()
+    expect(page.locator("#scaleLabel")).to_contain_text("px/м")
+    page.locator('[data-tool="wall"]').click()
+    for x, y in [(.2,.3),(.45,.3),(.45,.3),(.45,.55)]:
+        click(x,y)
+    expect(stage.locator("line")).to_have_count(2)
+    page.locator('[data-tool="move"]').click()
+    click(.32,.3)
+    move("circle:last-child")
+    wall = stage.locator("line")
+    assert wall.first.get_attribute("x2") == wall.last.get_attribute("x1")
+    for kind,x,y in [("bed",.32,.56),("chair",.6,.55),("wc",.78,.41)]:
+        page.locator(f'[data-tool="{kind}"]').click()
+        click(x,y)
+    move('[data-kind="item"]')
+    page.locator("#width").fill("155")
+    page.locator("#width").press("Tab")
+    page.locator("#rotate").click()
+    saved = download("#project","draft.json")
+    data = json.loads(saved.read_text())["plan"]
+    assert data["items"][0]["width"] == 155 and data["items"][0]["angle"] == 90
+    page.locator("#remove").click()
+    expect(stage.locator('[data-kind="item"]')).to_have_count(2)
+    page.locator("#import").set_input_files(saved)
+    expect(stage.locator('[data-kind="item"]')).to_have_count(3)
+    page.locator("#lockWalls").click()
+    expect(page.locator('[data-tool="wall"]')).to_be_disabled()
+    page.locator("#showItems").click()
+    expect(stage.locator('[data-kind="item"]')).to_have_count(0)
+    page.locator("#showItems").click()
+    page.locator("#opacity").press("ArrowLeft")
+    expect(stage.locator("image")).to_have_attribute("opacity","0.67")
+    page.locator("#help").click()
+    expect(page.locator("#guide")).to_be_visible()
+    page.keyboard.press("Escape")
+    svg = ElementTree.parse(download("#save","drawing.svg")).getroot()
+    assert len(svg.findall(".//{*}g[@id='furniture']/{*}g")) == 3 and not svg.findall(".//{*}image")
+    assert len(svg.findall(".//{*}line")) == 2
+    if os.getenv("PT_PREVIEW"):
+        page.screenshot(path=os.getenv("PT_PREVIEW"))
+    page.locator("#project").click()
+    page.locator("#review").click()
+    raw = json.loads(download('a[download="plan.json"]', "raw.json").read_text())
+    assert data["outline"] != raw["contour"]
+    page.locator("#file").set_input_files(GOLDEN / "PT-014.png")
+    expect(page.locator("#status")).to_contain_text("Переснимите")
+    expect(page.locator("#openEditor")).to_be_hidden()
+    assert not errors, errors
+    print("PT-035: outline, undo/redo, scale, joined walls, resize, rotate, JSON, SVG, original preserved. PT-014: retake OK.")
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
+        with pw.chromium.launch(channel=os.getenv("PT_BROWSER_CHANNEL")) as browser:
+            check(browser.new_page(viewport={"width":1350,"height":850}),Path(tmp))

@@ -1,0 +1,14 @@
+*
+!requirements.lock
+!plantrace/
+!plantrace/*.py
+!service.py
+!database/
+!database/*.py
+!database/schema.sql
+!frontend/
+!frontend/prototype/
+!frontend/prototype/index.html
+!frontend/theme.css
+!frontend/prototype/app.css
+!frontend/prototype/app.js
