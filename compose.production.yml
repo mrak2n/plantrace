@@ -1,8 +1,8 @@
 name: plantrace-production
 services:
-  plantrace:
-    image: plantrace:${RELEASE_TAG:?set RELEASE_TAG to a verified commit}
+  app:
+    image: plantrace-editor:${RELEASE_TAG:?set RELEASE_TAG to a verified commit}
     restart: unless-stopped
   journal:
-    image: plantrace:${RELEASE_TAG:?set RELEASE_TAG to a verified commit}
+    image: plantrace-editor:${RELEASE_TAG:?set RELEASE_TAG to a verified commit}
     restart: unless-stopped

@@ -1,0 +1,11 @@
+name: plantrace-demo
+services:
+  app:
+    ports: !override ["127.0.0.1:${PLANTRACE_DEMO_PORT:-8876}:8000"]
+    build: !reset null
+    image: plantrace-editor:${RELEASE_TAG:-demo}
+    restart: on-failure:3
+  journal:
+    build: !reset null
+    image: plantrace-editor:${RELEASE_TAG:-demo}
+    restart: on-failure:3

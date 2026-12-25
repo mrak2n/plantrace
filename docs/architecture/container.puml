@@ -2,7 +2,7 @@
 !include <C4/C4_Container>
 Person(agent, "Риелтор")
 System_Boundary(plantrace, "Plantrace") {
-  Container(ui, "Проверка плана", "HTML / JS", "Сравнение с оригиналом и экспорт")
+  Container(ui, "Редактор", "HTML / JS", "Сравнение с оригиналом, ручные правки и экспорт")
   Container(api, "Plantrace API", "Python / WSGI", "Декодирование, CV, контроль качества и маршрутизация", $tags="gateway")
   Container(history, "Запись диагностики", "Python / WSGI", "Проверка и сохранение метрик", $tags="repo")
   ContainerDb(journal, "Журнал измерений", "SQLite", "Только диагностика и причины")

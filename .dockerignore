@@ -7,8 +7,8 @@
 !database/*.py
 !database/schema.sql
 !frontend/
-!frontend/prototype/
-!frontend/prototype/index.html
+!frontend/editor/
+!frontend/editor/index.html
 !frontend/theme.css
-!frontend/prototype/app.css
-!frontend/prototype/app.js
+!frontend/editor/app.css
+!frontend/editor/app.js

@@ -9,5 +9,5 @@ COPY frontend/ frontend/
 RUN mkdir /journal && chown 65534:65534 /journal
 ENV PLANTRACE_DB=/journal/plantrace.sqlite3
 USER 65534:65534
-ENV HOST=0.0.0.0 PYTHONDONTWRITEBYTECODE=1
+ENV HOST=0.0.0.0 PORT=8000 PYTHONDONTWRITEBYTECODE=1
 CMD ["python", "service.py"]

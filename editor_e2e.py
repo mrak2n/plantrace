@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 
 from playwright.sync_api import expect, sync_playwright
 
-BASE = "http://127.0.0.1:" + str(int(os.getenv("PLANTRACE_PORT", "8874")))
+BASE = "http://127.0.0.1:" + str(int(os.getenv("PLANTRACE_PORT", "8877")))
 GOLDEN = Path(os.getenv("PT_IMAGES", "docs/quality/golden-dataset/images"))
 
 

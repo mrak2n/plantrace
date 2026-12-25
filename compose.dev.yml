@@ -1,5 +1,6 @@
+name: plantrace-dev
 services:
-  plantrace:
+  app:
     build: .
     environment:
       JOURNAL_URL: http://journal:8001/runs

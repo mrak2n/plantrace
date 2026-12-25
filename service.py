@@ -29,10 +29,10 @@ def trace(run_id, operation, started, outcome):
 
 FRONTEND = Path(__file__).parent / "frontend"
 ASSETS = {
-    "/": ("prototype/index.html", "text/html"),
+    "/": ("editor/index.html", "text/html"),
     "/theme.css": ("theme.css", "text/css"),
-    "/app.css": ("prototype/app.css", "text/css"),
-    "/app.js": ("prototype/app.js", "text/javascript"),
+    "/app.css": ("editor/app.css", "text/css"),
+    "/app.js": ("editor/app.js", "text/javascript"),
 }
 
 
@@ -111,6 +111,6 @@ def app(env, start):
 
 
 if __name__ == "__main__":
-    with make_server(os.getenv("HOST", "127.0.0.1"), int(os.getenv("PORT", "8000")),
+    with make_server(os.getenv("HOST", "127.0.0.1"), int(os.getenv("PORT", "8877")),
                      app, handler_class=LocalRequestHandler) as http:
         http.serve_forever()

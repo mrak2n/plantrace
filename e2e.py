@@ -77,7 +77,7 @@ def main():
             assert len(set(c["trace_id"] for c in cases)) == len(cases)
             result = dict(utc=datetime.now(timezone.utc).isoformat(), chromium=browser.version,
                           environment="local compose", cases=cases)
-    spans = subprocess.check_output(["docker", "compose", "logs", "--no-log-prefix", "plantrace"], text=True)
+    spans = subprocess.check_output(["docker", "compose", "logs", "--no-log-prefix", "app"], text=True)
     ids = {c["trace_id"] for c in cases}
     result["spans"] = [json.loads(line) for line in spans.splitlines() if line.startswith('{"trace_id":')
                        and json.loads(line)["trace_id"] in ids]
