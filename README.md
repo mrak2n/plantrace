@@ -39,6 +39,12 @@ python -m plantrace apartment.png out/first
 
 Редактор находится в [frontend/editor](frontend/editor/). При обычном запуске Python сам ведёт журнал SQLite. В Docker процесс `app` обслуживает сайт и модель на внутреннем порту 8000, а `journal` принимает диагностику на 8001 внутри сети. У каждого окружения свой том. Переменная `PORT` задаёт порт процесса Python, `PLANTRACE_PORT` задаёт внешний порт Compose.
 
+### Разметка и диагностика
+
+Если подготовлены локальные исходники и черновики разметки, запусти `python -m annotation serve`. Кнопка с графиком открывает [сохранённый отчёт](http://127.0.0.1:8875/dashboard). Он показывает время последней выгрузки. Для обновления отчёта при работающем Docker-стенде разработки используй `docker compose logs --no-log-prefix app | python monitoring/dashboard.py monitoring/dashboard.html`. В Git отчёт не включается.
+
+Оформление окон задаёт [общая тема](frontend/theme.css). Цвета и размеры чертежа задаёт сам редактор. Для совместного теста на Mac с локальными примерами и Playwright запусти `PT_IMAGES=../Показ PT_REVIEW_PORT=8875 PT_BROWSER_CHANNEL=chrome python editor_e2e.py`. Тест разметки показывает только PT-015 и блокирует сохранение.
+
 ## Docker Compose
 
 ```sh

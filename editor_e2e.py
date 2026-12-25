@@ -11,11 +11,48 @@ BASE = "http://127.0.0.1:" + str(int(os.getenv("PLANTRACE_PORT", "8877")))
 GOLDEN = Path(os.getenv("PT_IMAGES", "docs/quality/golden-dataset/images"))
 
 
+def check_review_theme(page, port):
+    """Use one dev plan and block writes in this test context."""
+    url = f"http://127.0.0.1:{port}"
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
+    def only_dev(route):
+        response = route.fetch()
+        data = response.json()
+        rows = [r for r in data["rows"] if r["id"] == "PT-015" and r["split"] == "dev"]
+        assert len(rows) == 1
+        data.update(rows=rows, queue=["PT-015"])
+        route.fulfill(response=response, json=data)
+
+    page.route(url + "/rows", only_dev)
+    page.route(url + "/save", lambda route: route.abort())
+    page.route(url + "/photo/*", lambda route: route.continue_()
+               if route.request.url == url + "/photo/PT-015" else route.abort())
+    page.goto(url)
+    expect(page.locator("#eye")).to_be_enabled()
+    expect(page.locator("#title")).to_have_text("PT-015")
+    expect(page.locator("#canvas")).to_have_css("background-color", "rgb(255, 255, 255)")
+    canvas = page.locator("#canvas")
+    before = canvas.screenshot()
+    for mode in ("light", "dark"):
+        page.emulate_media(color_scheme=mode)
+        expect(page.locator("header")).to_have_css("background-color", "rgb(29, 29, 30)")
+        assert canvas.screenshot() == before
+    if os.getenv("PT_REVIEW_PREVIEW"):
+        page.screenshot(path=os.getenv("PT_REVIEW_PREVIEW"))
+    page.goto(url + "/dashboard")
+    expect(page.locator("header")).to_have_css("background-color", "rgb(29, 29, 30)")
+    assert not errors, errors
+    print("PT-015: dark review and dashboard, identical canvas under both system themes.")
+
+
 def check(page, folder):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.set_default_timeout(4500)
     page.goto(BASE)
+    expect(page.locator("header")).to_have_css("background-color", "rgb(29, 29, 30)")
     expect(page.locator("#scene > rect")).to_have_attribute("fill", "#fcfbf7")
     expect(page.locator("#scene polygon")).to_have_attribute("stroke", "#515153")
     expect(page.locator("#scene image")).to_have_count(0)
@@ -114,4 +151,7 @@ def check(page, folder):
 if __name__ == "__main__":
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         with pw.chromium.launch(channel=os.getenv("PT_BROWSER_CHANNEL")) as browser:
-            check(browser.new_page(viewport={"width":1350,"height":850}),Path(tmp))
+            viewport = {"width": 1350, "height": 850}
+            if os.getenv("PT_REVIEW_PORT"):
+                check_review_theme(browser.new_page(viewport=viewport), int(os.environ["PT_REVIEW_PORT"]))
+            check(browser.new_page(viewport=viewport), Path(tmp))

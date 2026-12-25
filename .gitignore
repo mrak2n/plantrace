@@ -35,3 +35,4 @@ snapshots.json
 *.sqlite3*
 *.ckpt
 *.safetensors
+/monitoring/dashboard.html

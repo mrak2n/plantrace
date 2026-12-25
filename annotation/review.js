@@ -34,13 +34,13 @@ function options(){
 function list(){
   const items=options(),done=items.filter(r=>r.approved).length;
   $('total').textContent=done+' из '+items.length;
-  $('count').title='Проверено в текущем списке · '+$('total').textContent;
+  $('count').setAttribute('aria-label','Проверено в текущем списке · '+$('total').textContent);
   $('progress').max=items.length||1;
   $('progress').value=done;
   $('list').replaceChildren(...items.map(r=>{
     const b=document.createElement('button');
     b.textContent=r.id;
-    b.title=r.id+' · '+(r.split==='reserve'?'Резерв':r.split)+' · '+(r.approved?'Проверено':r.version?'Есть правки':'Черновик');
+    b.setAttribute('aria-label',r.id+' · '+(r.split==='reserve'?'Резерв':r.split)+' · '+(r.approved?'Проверено':r.version?'Есть правки':'Черновик'));
     const thumb=new Image();
     thumb.alt='';thumb.loading='lazy';thumb.src='/photo/'+r.id;
     b.prepend(thumb);
@@ -78,7 +78,7 @@ function ready(){
     $(id).classList.toggle('active',pending&&!done);
     if(!done)pending=false;
   }
-  $('context').textContent=row.note.trim()||row.edge.trim()||'Сверь план с оригиналом.';
+  $('context').textContent=row.note.trim()||row.edge.trim();
   $('draft').disabled=busy||!dirty||!image;
   eye.disabled=busy||!image;
   $('undo').disabled=!edits.length||original||holding;
@@ -87,16 +87,16 @@ function ready(){
     !row.edge.trim()?'Укажи особенность в данных плана.':
     row.split==='reserve'?'Выбери dev или blind в данных плана.':
     !shapeReady?'Обведи всю квартиру по внешним стенам.':
-    !outline?(retake?'Проверь, нужна ли пересъёмка.':train?'Сверь стены и помехи.':'Проверь общий контур, без обводки комнат.'):
+    !outline?(retake?'Проверь, нужна ли пересъёмка.':train?'Сверь стены и помехи.':'Проверь контур.'):
     !balcony?'Укажи, где балкон, или выбери «Нет».':
     !groups?'Сравни планы и проверь повторы.':'';
   $('approve').disabled=busy||accepted||!!need;
-  $('approve').title=accepted?'Проверка уже записана':need||'Записать личное решение';
+  $('approve').setAttribute('aria-description',accepted?'Проверено':need);
   $('state').className=dirty?'edited':accepted?'accepted':'';
   $('state').textContent=dirty?'Есть правки':accepted?'Проверен':row.version?'Сохранён':'Черновик';
-  message(busy?'Сохраняю…':accepted?'Проверка записана на Mac.':
+  message(busy?'Сохраняю…':accepted?'':
     row.approved&&dirty?'Сохранение черновика снимет подтверждение.':
-    need||'Проверки отмечены. Можно подтвердить.');
+    (!row.edge.trim()||row.split==='reserve')?need:'');
 }
 function changed(what='shape'){
   if(!dirty&&row.approved)$('checked').checked=$('groups').checked=false;
@@ -123,25 +123,21 @@ function setView(showOriginal){
 }
 function legend(){
   const plain=original||holding;
-  const zones=$('tool').value==='unknown';
   $('lineKey').hidden=plain||row.expected==='retake';
   $('zoneKey').hidden=plain||!row.unknown.length;
   $('wallKey').hidden=$('noiseKey').hidden=plain||row.split!=='train';
-  $('viewHint').textContent=plain?(holding?'Отпусти пробел, чтобы вернуть разметку':'Оригинал · разметка скрыта'):
-    row.expected==='retake'?'При пересъёмке контур не нужен':drawing&&!zones&&visible.boundary?'Ставь точки по порядку. Нажми первую, чтобы завершить.':'';
+  $('viewHint').textContent=plain?'Оригинал':'';
 }
 function layerControls(){
   for(const b of document.querySelectorAll('[data-eye]')){
     const key=b.dataset.eye;
     b.setAttribute('aria-pressed',String(visible[key]));
-    b.title=(visible[key]?'Скрыть ':'Показать ')+(key==='unknown'?'спорные зоны':'контур');
+    b.setAttribute('aria-label',(visible[key]?'Скрыть ':'Показать ')+(key==='unknown'?'спорные зоны':'контур'));
   }
   const mode=$('tool').value;
   for(const b of document.querySelectorAll('[data-mode]')){
     b.setAttribute('aria-pressed',String(b.dataset.mode===mode&&visible[mode]!==false));
   }
-  $('balconyHint').textContent=mode==='unknown'&&visible.unknown?tips.unknown:
-    row.unknown.length&&zoneEditing&&visible.unknown?'Нажми на жёлтый пунктир, чтобы поправить зону.':'Выбор не сдвигает синюю линию.';
   $('clear').disabled=!canClear();
 }
 function load(r){
@@ -179,7 +175,7 @@ function fit(){
   canvas.style.width=viewWidth+'px';canvas.style.height=viewHeight+'px';
   ctx.setTransform(canvas.width/viewWidth,0,0,canvas.height/viewHeight,0,0);
   $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=5;
-  $('fit').title='Вписать в окно · '+Math.round(100*zoom)+'%'; draw();
+  $('fit').setAttribute('aria-label','Вписать в окно · '+Math.round(100*zoom)+'%'); draw();
 }
 function draw(){
   if(!image)return;
@@ -278,7 +274,7 @@ canvas.onpointerdown=e=>{
     else if(row.split==='train'&&box>=0){before();row.negative.splice(box,1)}
   }else if(tool==='boundary'){
     if(!visible.boundary){message('Нажми «Контур квартиры», чтобы вернуть синюю линию.');return}
-    if(row.expected==='retake'){message('Сначала выберите UC1 или UC2.',true);return}
+    if(row.expected==='retake'){message('Для пересъёмки контур недоступен.',true);return}
     if(drawing&&idx===0&&poly.length>=3){drawing=false;draw();ready();return}
     if(idx>=0){drag=idx;pendingMove=p;canvas.setPointerCapture(e.pointerId)}
     else if(drawing){before();poly.push(p)}
@@ -369,7 +365,7 @@ $('compare').onclick=()=>{
     const button=document.createElement('button');
     const figure=preview(r);
     button.append(...figure.childNodes);
-    button.title='Сравнить с '+r.id;
+    button.setAttribute('aria-label','Сравнить с '+r.id);
     button.onclick=()=>{
       preview(r,$('candidate'));
       $('candidate').hidden=$('backGallery').hidden=false;

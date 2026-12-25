@@ -1,4 +1,4 @@
-"""Run with python -m annotation from the lab 2 repository."""
+"""Run the local review tool with python -m annotation."""
 
 import argparse
 import json
@@ -40,9 +40,11 @@ def handler(store):
             if not self.allowed():
                 return self.respond({}, status=403)
             if self.path == "/dashboard":
-                snapshot = ROOT / "monitoring" / "staging.html"
+                snapshot = ROOT / "monitoring" / "dashboard.html"
                 if not snapshot.is_file():
-                    return self.respond("Снимок ещё не собран".encode(), "text/plain; charset=utf-8", 404)
+                    from monitoring.dashboard import report_page
+                    empty = report_page("<p>Нет сохранённых запусков</p>")
+                    return self.respond(empty.encode(), "text/html; charset=utf-8")
                 return self.respond(snapshot.read_bytes(), "text/html; charset=utf-8")
             if self.path == "/theme.css":
                 return self.respond((ROOT / "frontend/theme.css").read_bytes(), "text/css; charset=utf-8")

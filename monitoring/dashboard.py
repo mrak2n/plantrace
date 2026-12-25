@@ -45,6 +45,20 @@ ACCESS = re.compile(
 )
 
 
+def report_page(content):
+    """Embed the shared theme so local snapshots also open offline."""
+    root = Path(__file__).resolve().parents[1]
+    theme = (root / "frontend/theme.css").read_text(encoding="utf-8")
+    style = (root / "monitoring/dashboard.css").read_text(encoding="utf-8")
+    return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plantrace · Диагностика</title><style>{theme}{style}</style></head>
+<body><header><div class="brand"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor"
+stroke-linejoin="round" aria-hidden="true"><path d="M3 25V3H25V17H15V25ZM3 14H9M15 3V10M21 25H26"/>
+</svg><strong>Plantrace</strong></div><span>Диагностика</span></header>
+<main>{content}</main></body></html>"""
+
+
 def render(lines, source="Compose"):
     plans, probes, stamps = [], [], []
 
@@ -78,27 +92,17 @@ def render(lines, source="Compose"):
         mark = ' class="alert"' if alert else ''
         body += (f'<tr{mark}><td><code>{tid}</code></td><td>{elapsed}</td>'
                  f'<td>{escape(log)}</td><td>{"Проверить" if alert else "OK"}</td></tr>')
-    return f"""<!doctype html><html lang="ru"><meta charset="utf-8"><title>Plantrace · журнал</title>
-<style>body{{font:16px system-ui;color:#202434;padding:4vw;margin:auto;max-width:1200px}}
-table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{text-align:left;padding:14px 8px;border-bottom:1px solid #ddd}}
-p{{background:#f3f3f5;padding:18px;border-radius:14px}}.alert{{background:#fff3de}}
-@media(prefers-color-scheme:dark){{
-  body{{color-scheme:dark;background:#19191a;color:#f3f3f4}}
-  td,th{{border-color:#38383b}}p{{background:#29292b}}.alert{{background:#4b3825}}
-}}
-</style>
-<h1>Plantrace · обработка снимков</h1>
-<small>Снимок · {escape(source)} · {period}</small>
+    return report_page(f"""<small>Снимок · {escape(source)} · {period}</small>
 <h2>Метрики HTTP</h2>
 <p>Загрузок — {len(plans)} · 2xx — {successful} · 4xx — {rejected} ·
 Проверки готовности с 200 — {healthy} из {len(probes)} · 5xx всего — {failures}</p>
-<h2>Журнал HTTP сервера</h2>
+<h2>Запросы HTTP</h2>
 <small>Последняя проверка готовности и до 50 последних загрузок. Источник — строки доступа WSGI.</small>
 <table><tr><th>Время контейнера</th><th>Запрос</th><th>HTTP</th><th>Байт в ответе</th></tr>{access}</table>
-<h2>Трассы приложения</h2>
+<h2>Этапы обработки</h2>
 <p>Запросов со спанами — {len(rows)}　 ·　 p95 — {p95:.1f} мс　 ·　 Сигналов — {alerts}</p>
 <table><tr><th>Trace ID</th><th>Сумма, мс</th><th>Журнал этапов</th><th>Контроль</th></tr>{body}</table>
-<small>Сумма длительностей этапов без сети браузера. Снимок журнала на момент выгрузки.</small></html>""", alerts
+<small>Сумма длительностей этапов без сети браузера. Снимок журнала на момент выгрузки.</small>"""), alerts
 
 
 if __name__ == "__main__":

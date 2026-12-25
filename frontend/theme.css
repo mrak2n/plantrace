@@ -1,44 +1,61 @@
-/* System appearance applies to the interface only. Plan pixels stay unchanged. */
+/* Shared UI only. Never filter the source image, annotation canvas or SVG. */
 :root {
-  color-scheme: light dark;
-  --paper: #fff;
-  --field: #fff;
-  --ink: #202022;
-  --muted: #646468;
-  --soft: #f5f5f6;
-  --line: #e6e6e8;
-  --border: #d9d9dc;
-  --selected: #eaeaec;
-  --raised: #fff;
-  --inactive: #85858a;
-  --primary: #242424;
-  --primary-hover: #393939;
-  --on-primary: #fff;
-  --error: #ad3326;
-  --warning: #875710;
-  --shadow: 0 1px 2px #00000009;
+  color-scheme: dark;
+  --canvas: #171718;
+  --paper: #1d1d1e;
+  --panel: #242425;
+  --field: #252526;
+  --soft: #2b2b2d;
+  --selected: #37373a;
+  --raised: #424245;
+  --line: #ffffff17;
+  --border: #ffffff22;
+  --ink: #eeeeef;
+  --muted: #ababaf;
+  --inactive: #838388;
+  --primary: #f0f0f1;
+  --primary-hover: #d7d7da;
+  --on-primary: #181819;
+  --error: #ffa194;
+  --warning: #edbe79;
+  --focus: #afc9ff;
+  --shadow: 0 1px 3px #0002;
+  --bar: 56px;
+  --grid: radial-gradient(circle,#ffffff0e .8px,transparent 1px) center / 22px 22px;
+  font: 14px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",sans-serif;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--canvas);
   accent-color: var(--primary);
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--raised) transparent;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #19191a;
-    --field: #272728;
-    --ink: #f3f3f4;
-    --muted: #b8b8bd;
-    --soft: #232325;
-    --line: #38383b;
-    --border: #49494d;
-    --selected: #39393c;
-    --raised: #464649;
-    --inactive: #99999e;
-    --primary: #eeeeee;
-    --primary-hover: #d6d6d6;
-    --on-primary: #181818;
-    --error: #ff9a8a;
-    --warning: #efbd68;
-    --shadow: 0 1px 3px #0003;
-  }
+:focus-visible {outline: 2px solid var(--focus); outline-offset: 2px}
+body > header {
+  display:flex;
+  align-items:center;
+  height:var(--bar);
+  background:var(--paper);
+  border-bottom:1px solid var(--line);
+  padding:0 18px;
+  gap:12px;
 }
-:focus-visible {outline: 2px solid var(--ink); outline-offset: 3px}
+body > header .brand {
+  display:flex;
+  align-items:center;
+  padding:0;
+  gap:9px;
+  color:var(--ink);
+  font-size:17px;
+  font-weight:630;
+  letter-spacing:-.55px;
+}
+body > header .brand svg {width:23px;height:23px;stroke-width:2.5;stroke-linecap:butt}
+body > header .brand strong {font-weight:inherit}
+@media (max-width:820px) {
+  :root {--bar:52px}
+  body > header {gap:6px;padding:0 10px}
+  body > header .brand {font-size:16px;gap:7px}
+}
+@media (max-width:540px) {
+  body > header .brand strong {display:none}
+}
