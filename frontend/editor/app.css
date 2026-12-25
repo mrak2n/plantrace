@@ -35,26 +35,33 @@ main {position:relative;flex:1;min-height:0;background:var(--grid)}
 .menu {position:relative}
 .menu:has([aria-expanded=true]) {z-index:2}
 #tools {display:grid;gap:4px;top:50%;left:22px;transform:translateY(-50%);padding:6px}
-#tools button,#layerButton {width:41px;height:41px}
+#tools button {width:41px;height:41px}
 #tools svg {width:21px;height:21px}
 .divider {height:1px;background:var(--line);margin:3px 5px}
 #palette {left:calc(100% + 15px);bottom:-7px;display:grid;grid-template-columns:repeat(3,1fr);padding:6px;gap:3px}
 #palette svg {width:24px;height:24px}
-#layerMenu {position:absolute;top:20px;right:22px}
-#layerButton {position:relative;border-radius:12px}
-#layerPanel,#formats,#downloads {right:0;top:calc(100% + 10px);padding:7px}
+#formats,#downloads {right:0;top:calc(100% + 10px);padding:7px}
 #formats button,#downloads a {width:100%;justify-content:flex-start}
-#layerPanel {width:224px;padding:12px}
-.layer button {color:var(--muted);background:none;min-width:32px}
-.layer svg {width:17px}
+#editor {--dock:0px}
+#editor:has(#layerPanel:not([hidden])) {--dock:clamp(236px,20vw,288px)}
+#editor .board {right:var(--dock)}
+#layerPanel {position:absolute;inset:0 0 0 auto;width:var(--dock);z-index:2;overflow:auto}
+#layers .layer button {color:var(--muted);background:none;min-width:30px}
+#layers .layer button:hover {color:var(--ink);background:var(--selected)}
+#layers .layer button svg {width:17px}
+#layers .layer button[id^="lock"][aria-pressed=true]:enabled {color:var(--ink)}
 .layer span,#fade input {flex:1}
-.layer.muted,#scaleLabel,#fade {color:var(--muted)}
+.layer.muted,#fade {color:var(--muted)}
+.layer.muted .layer-preview {opacity:.4}
+#properties .row {justify-content:space-between;font-size:12px;margin:12px 4px;color:var(--muted)}
+#properties output {font-variant-numeric:tabular-nums;color:var(--ink)}
+#fade {color:var(--muted)}
 #scaleLabel {display:block;padding:10px 5px 2px;margin-top:8px;border-top:1px solid var(--line);font-size:12px}
 #fade {padding:6px;font-size:12px;accent-color:white}
-#zoom {bottom:20px;right:22px;padding:3px;gap:0;font-size:20px;border-radius:12px}
+#zoom {bottom:20px;right:calc(var(--dock) + 22px);padding:3px;gap:0;font-size:20px;border-radius:12px}
 #fit {font-size:13px;min-width:58px;font-variant-numeric:tabular-nums}
 #selection,#actions {bottom:20px;left:50%;transform:translateX(-50%);padding:5px}
-#selection {gap:4px;white-space:nowrap;font-size:13px}
+#selection {left:calc((100% - var(--dock))/2);gap:4px;white-space:nowrap;font-size:13px}
 #objectName {margin:0 9px}
 input[type=number] {border:1px solid var(--line);border-radius:7px;background:var(--canvas);padding:7px;width:100%;margin-top:8px}
 #dimensions input {width:55px;margin:0;appearance:textfield}
@@ -72,15 +79,19 @@ dialog .row {justify-content:flex-end;margin-top:20px}
 main.over {outline:2px dashed var(--focus);outline-offset:-8px}
 @media (max-width:850px) {
   #export,#upload {padding:0 9px}
-  #tools {top:auto;left:50%;bottom:15px;transform:translateX(-50%);display:flex}
+  #tools {top:auto;left:calc((100% - var(--dock))/2);bottom:15px;transform:translateX(-50%);display:flex}
   .divider {width:1px;height:auto;margin:4px}
   #palette {left:auto;right:-6px;bottom:calc(100% + 16px)}
-  #layerMenu {top:12px;right:12px}
+  #editor:has(#layerPanel:not([hidden])) {--dock:216px}
+  #layerPanel {padding:0 7px 10px}
+  #layerPanel .layer {gap:5px}
   #zoom {top:12px;left:12px;right:auto;bottom:auto}
   #selection {bottom:80px}
   #image {max-height:calc(100dvh - 245px)}
 }
 @media (max-width:640px) {
+  #editor:has(#layerPanel:not([hidden])) {--dock:0px}
+  #layerPanel {inset:8px 8px auto auto;width:min(272px,92vw);max-height:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 26px #0005}
   #home strong,#filename,#export span,#upload span {display:none}
   #home {margin-right:auto}
   #history {padding-right:6px}
@@ -93,8 +104,7 @@ main.over {outline:2px dashed var(--focus);outline-offset:-8px}
   #tools {left:8px;top:50%;bottom:auto;transform:translateY(-50%);display:grid;padding:3px;gap:1px}
   #tools button {height:32px;width:34px}
   #palette {left:calc(100% + 10px);right:auto;bottom:0}
-  #zoom {top:auto;right:8px;bottom:8px;left:auto}
+  #zoom {top:auto;right:calc(var(--dock) + 8px);bottom:8px;left:auto}
   #selection {bottom:8px}
-  #layerPanel {max-height:60dvh;overflow:auto}
   .divider {display:none}
 }

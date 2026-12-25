@@ -42,23 +42,35 @@
 <div class="group"><button id="minus" aria-label="Уменьшить"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="fit" aria-label="Вписать в окно"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button><button id="plus" aria-label="Увеличить"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
 </div>
 <div id="viewport"><canvas id="canvas" aria-label="План квартиры" aria-describedby="tip"></canvas></div>
-<div id="legend">
-<span id="lineKey" class="layer">
-<button data-eye="boundary" aria-pressed="true" aria-label="Видимость контура"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>
-<button data-mode="boundary"><i></i>Контур</button>
-</span>
-<span id="zoneKey" class="layer">
-<button data-eye="unknown" aria-pressed="true" aria-label="Видимость спорных зон"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>
-<button data-mode="unknown"><i></i>Спорная зона</button>
-</span>
-<span id="wallKey" hidden><i></i>Стена</span>
-<span id="noiseKey" hidden><i></i>Помеха</span>
-<span id="viewHint"></span>
-</div>
 </section>
-<aside aria-label="Проверка плана">
-<div class="scroll">
-<div class="bar head"><h2>Проверка</h2><span class="grow"></span><span id="state"></span></div>
+<aside aria-label="Слои и проверка">
+<div class="scroll layer-dock">
+<div class="bar"><h2>Слои</h2><span class="grow"></span><span id="viewHint"></span></div>
+<div id="legend">
+<div id="lineKey" class="layer">
+<button data-eye="boundary" aria-pressed="true" aria-label="Контур"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>
+<button data-mode="boundary"><span class="layer-preview"><svg aria-hidden="true" id="thumb-boundary"></svg></span>Контур</button>
+</div>
+<div id="wallKey" class="layer">
+<button data-eye="walls" aria-pressed="true" aria-label="Стены"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>
+<button data-mode="walls"><span class="layer-preview"><svg aria-hidden="true" id="thumb-walls"></svg></span>Стены</button>
+</div>
+<div id="noiseKey" class="layer">
+<button data-eye="negative" aria-pressed="true" aria-label="Помехи"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>
+<button data-mode="negative"><span class="layer-preview"><svg aria-hidden="true" id="thumb-negative"></svg></span>Помехи</button>
+</div>
+<div id="zoneKey" class="layer">
+<button data-eye="unknown" aria-pressed="true" aria-label="Спорные зоны"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>
+<button data-mode="unknown"><span class="layer-preview"><svg aria-hidden="true" id="thumb-unknown"></svg></span>Спорные зоны</button>
+</div>
+<div id="photoKey" class="layer">
+<button data-eye="photo" aria-pressed="true" aria-label="Фото"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>
+<div class="layer-preview"><img id="photoThumb" alt=""></div>Фото
+</div>
+</div>
+<details id="manual" class="settings">
+<summary>Ручная проверка <span id="state"></span></summary>
+<div class="parameters">
 <div class="step" id="outlineStep">
 <h3><span class="num">1</span><span id="outlineTitle">Граница квартиры</span></h3>
 <p class="context" id="context"></p>
@@ -100,6 +112,8 @@
 <div role="status" id="message" aria-live="polite"></div>
 <div class="pair"><button id="draft" disabled>Черновик</button><button id="approve" disabled>Подтвердить</button></div>
 </footer>
+</details>
+</div>
 </aside>
 </main>
 <dialog id="gallery" aria-labelledby="galleryTitle">
@@ -110,7 +124,7 @@
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle"><div class="bar"><h2 id="guideTitle">Как проверить план</h2><div class="grow"></div><button id="dismiss" aria-label="Закрыть"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <ol class="guideSteps">
-<li><strong>Сравни с оригиналом.</strong> Нажми глазок над планом, чтобы переключить вид. Удерживай глазок или пробел для быстрой сверки. Глазки снизу скрывают слои по отдельности.</li>
+<li><strong>Сравни с оригиналом.</strong> Нажми глазок над планом, чтобы переключить вид. Удерживай глазок или пробел для быстрой сверки. Глазки справа скрывают слои по отдельности.</li>
 <li><strong>Проверь общий контур.</strong> Веди синюю линию по внутреннему краю наружных стен, через вход продолжай линию стены. Комнаты отдельно не обводи.</li>
 <li><strong>Выбери результат.</strong> UC1 — план понятен. UC2 — есть спорные места. UC3 — без другого снимка нельзя восстановить границу, контур пустой.</li>
 <li><strong>Сверь спорные зоны.</strong> Нажми на жёлтый пунктир и перетащи нужный угол. Чтобы сдвинуть зону целиком, тяни за середину. Вернись к синей линии кнопкой «Контур». Отдельно укажи, где балкон.</li>

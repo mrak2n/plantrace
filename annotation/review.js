@@ -7,7 +7,8 @@ let rows=[], queue=[], fixed={}, row, image, edits=[], start, drag, point, zoom=
 let original=false, holding=false, eyePress=null, filterValue=$('filter').value;
 let viewWidth=0, viewHeight=0, drawing=false, pendingMove=null;
 let zoneEditing=false;
-const visible={boundary:true,unknown:true};
+const visible={boundary:true,unknown:true,walls:true,negative:true,photo:true};
+const layerNames={boundary:'контур',unknown:'спорные зоны',walls:'стены',negative:'помехи',photo:'фото'};
 const copy = v => structuredClone(v);
 const tips = {
   boundary:'Тяни синюю точку или нажми на линию, чтобы добавить точку. После очистки ставь точки по порядку и нажми первую для завершения.',
@@ -19,9 +20,10 @@ const tips = {
 function canClear(){
   const mode=$('tool').value;
   return image&&!original&&!holding&&['boundary','walls','negative'].includes(mode)
-    &&(mode!=='boundary'||visible.boundary)&&row[mode].length>0;
+    &&visible[mode]&&row[mode].length>0;
 }
 function message(text,error=false){
+  if(error)$('manual').open=true;
   $('message').textContent=text;
   $('message').classList.toggle('error',error);
 }
@@ -108,10 +110,6 @@ function changed(what='shape'){
 function setView(showOriginal){
   original=showOriginal;
   const plain=original||holding;
-  // Keep a wrapped legend from resizing or shifting the photo during comparison.
-  const bar=$('legend');
-  if(plain&&!bar.style.height)bar.style.height=bar.getBoundingClientRect().height+'px';
-  if(!plain)bar.style.height='';
   canvas.style.cursor='';
   eye.classList.toggle('plain',plain);
   eye.setAttribute('aria-label',plain?'Показать разметку':'Скрыть разметку');
@@ -123,16 +121,17 @@ function setView(showOriginal){
 }
 function legend(){
   const plain=original||holding;
-  $('lineKey').hidden=plain||row.expected==='retake';
-  $('zoneKey').hidden=plain||!row.unknown.length;
-  $('wallKey').hidden=$('noiseKey').hidden=plain||row.split!=='train';
+  $('lineKey').hidden=row.expected==='retake';
+  $('zoneKey').hidden=!row.unknown.length;
+  $('wallKey').hidden=$('noiseKey').hidden=row.split!=='train';
   $('viewHint').textContent=plain?'Оригинал':'';
+  for(const eyeButton of document.querySelectorAll('[data-eye]'))eyeButton.disabled=plain;
 }
 function layerControls(){
   for(const b of document.querySelectorAll('[data-eye]')){
     const key=b.dataset.eye;
     b.setAttribute('aria-pressed',String(visible[key]));
-    b.setAttribute('aria-label',(visible[key]?'Скрыть ':'Показать ')+(key==='unknown'?'спорные зоны':'контур'));
+    b.setAttribute('aria-label',(visible[key]?'Скрыть ':'Показать ')+layerNames[key]);
   }
   const mode=$('tool').value;
   for(const b of document.querySelectorAll('[data-mode]')){
@@ -143,10 +142,10 @@ function layerControls(){
 function load(r){
   if(!r||busy||(dirty&&!confirm('Перейти без сохранения правок?')))return false;
   row=copy(r);row.unknown??=[];zoom=1;edits=[];dirty=false;start=drag=point=null;image=null;
-  visible.boundary=visible.unknown=true;
+  for(const key in visible)visible[key]=true;
   if(row.split==='reserve'&&['review','extra'].includes($('filter').value))row.split='blind';
   $('metadata').open=$('extras').open=false;
-  $('extras').parentElement.scrollTop=0;
+  $('manual').parentElement.scrollTop=0;
   drawing=row.boundary.length<3;
   pendingMove=eyePress=null;holding=false;
   for(const name of ['walls','negative'])document.querySelector('[data-mode='+name+']').hidden=row.split!=='train';
@@ -163,6 +162,7 @@ function load(r){
   photo.onload=()=>{if(row===requested){image=photo;fit();ready()}};
   photo.onerror=()=>{if(row===requested)message('Не удалось открыть оригинал',true)};
   photo.src='/photo/'+r.id;
+  $('photoThumb').src=photo.src;
   return true;
 }
 function fit(){
@@ -177,11 +177,36 @@ function fit(){
   $('minus').disabled=zoom<=1;$('plus').disabled=zoom>=5;
   $('fit').setAttribute('aria-label','Вписать в окно · '+Math.round(100*zoom)+'%'); draw();
 }
+function previewLayers(){
+  const [w,h]=row.size;
+  const paths={
+    boundary:[row.boundary],
+    walls:row.walls,
+    negative:row.negative.map(corners),
+    unknown:row.unknown.map(corners)
+  };
+  for(const [key,lines] of Object.entries(paths)){
+    const thumb=$('thumb-'+key);
+    if(thumb.closest('.layer').hidden)continue;
+    const d=lines.filter(line=>line.length).map(line=>
+      'M'+line.map(p=>p.join(',')).join('L')+(key==='walls'?'':'Z')).join(' ');
+    thumb.setAttribute('viewBox',[-w*.05,-h*.05,w*1.1,h*1.1].join(' '));
+    let path=thumb.firstChild;
+    if(!path){
+      path=document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('vector-effect','non-scaling-stroke');
+      thumb.append(path);
+    }
+    if(path.getAttribute('d')!==d)path.setAttribute('d',d);
+  }
+}
 function draw(){
   if(!image)return;
   const w=viewWidth,h=viewHeight,s=w/row.size[0],t=h/row.size[1];
-  ctx.drawImage(image,0,0,w,h);
+  if(visible.photo||original||holding)ctx.drawImage(image,0,0,w,h);
+  else ctx.clearRect(0,0,w,h);
   legend();
+  previewLayers();
   if(original||holding)return;
   function line(points,color,closed=false){
     ctx.beginPath();
@@ -202,8 +227,8 @@ function draw(){
     ctx.setLineDash([]);
   }
   if(row.split==='train'){
-    for(const box of row.negative)rect(box,'#be2374');
-    for(const wall of row.walls)line(wall,'#e9610c');
+    if(visible.negative)for(const box of row.negative)rect(box,'#be2374');
+    if(visible.walls)for(const wall of row.walls)line(wall,'#e9610c');
   }
   if(visible.boundary){
     line(row.boundary,'#0060fa',true);
@@ -256,6 +281,7 @@ function before(what='shape'){
 canvas.onpointerdown=e=>{
   if(!image||busy||original||holding||drag!=null||e.button!==0||!e.isPrimary)return;
   const p=pos(e),tool=$('tool').value,poly=row.boundary;
+  if(visible[tool]===false)return;
   const idx=visible.boundary?poly.findIndex(v=>distance(p,v)<10):-1;
   const nearLine=visible.boundary&&poly.some((v,i)=>distance(p,v,poly[(i+1)%poly.length])<8);
   if(tool==='unknown'||(tool==='boundary'&&!drawing&&idx<0&&!nearLine)){
@@ -270,10 +296,9 @@ canvas.onpointerdown=e=>{
     const wall=row.walls.findIndex(w=>distance(p,...w)<9);
     const box=row.negative.findIndex(([a,b,c,d])=>a<=p[0]&&p[0]<=c&&b<=p[1]&&p[1]<=d);
     if(idx>=0){before();poly.splice(idx,1);drawing=poly.length<3}
-    else if(row.split==='train'&&wall>=0){before();row.walls.splice(wall,1)}
-    else if(row.split==='train'&&box>=0){before();row.negative.splice(box,1)}
+    else if(row.split==='train'&&visible.walls&&wall>=0){before();row.walls.splice(wall,1)}
+    else if(row.split==='train'&&visible.negative&&box>=0){before();row.negative.splice(box,1)}
   }else if(tool==='boundary'){
-    if(!visible.boundary){message('Нажми «Контур квартиры», чтобы вернуть синюю линию.');return}
     if(row.expected==='retake'){message('Для пересъёмки контур недоступен.',true);return}
     if(drawing&&idx===0&&poly.length>=3){drawing=false;draw();ready();return}
     if(idx>=0){drag=idx;pendingMove=p;canvas.setPointerCapture(e.pointerId)}
@@ -343,6 +368,7 @@ for(const b of document.querySelectorAll('[data-eye]'))b.onclick=()=>{
   const layer=b.dataset.eye;
   visible[layer]=!visible[layer];
   if(visible[$('tool').value]===false){
+    start=null;
     if(visible.boundary)setMode('boundary');
     else if(visible.unknown&&row.unknown.length)setMode('unknown');
   }

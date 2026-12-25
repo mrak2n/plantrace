@@ -20,6 +20,7 @@
  <div id="history" class="row">
   <button id="undo" aria-label="Отменить"></button><button id="redo" aria-label="Повторить"></button>
  </div>
+ <button id="layerButton" aria-expanded="true" aria-controls="layerPanel" aria-label="Слои"></button>
  <button id="review" aria-label="К проверке" hidden></button>
  <div class="menu" id="files">
   <button id="export" aria-expanded="false" aria-controls="formats" aria-label="Файлы проекта"></button>
@@ -47,14 +48,16 @@
     <div class="panel" id="palette" hidden></div>
    </div>
   </div>
-  <div class="menu" id="layerMenu">
-   <button id="layerButton" class="panel" aria-expanded="false" aria-controls="layerPanel" aria-label="Слои"></button>
-   <div class="panel" id="layerPanel" hidden>
-    <div id="layers"></div>
-    <div id="fade" class="row"><input type="range" min="0" max="100" value="68" id="opacity" aria-label="Непрозрачность фото"><output id="percent">68%</output></div>
-    <output id="scaleLabel"></output>
-   </div>
-  </div>
+  <aside id="layerPanel" class="layer-dock" aria-label="Слои">
+   <h2>Слои</h2>
+   <div id="layers"></div>
+   <div id="fade" class="row"><input type="range" min="0" max="100" value="68" id="opacity" aria-label="Непрозрачность фото"><output id="percent">68%</output></div>
+   <details class="settings" id="properties">
+    <summary>Параметры</summary>
+    <div class="row"><span>Масштаб</span><output id="scaleLabel"></output></div>
+    <div class="row"><span>Размер</span><output id="sourceSize"></output></div>
+   </details>
+  </aside>
   <div id="selection" class="panel row" hidden>
    <span id="objectName"></span>
    <div id="dimensions" class="row">

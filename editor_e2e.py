@@ -11,6 +11,17 @@ BASE = "http://127.0.0.1:" + str(int(os.getenv("PLANTRACE_PORT", "8877")))
 GOLDEN = Path(os.getenv("PT_IMAGES", "docs/quality/golden-dataset/images"))
 
 
+def check_dock(page, board, dock):
+    size = page.viewport_size
+    for width in (735, 1350):
+        page.set_viewport_size({"width": width, "height": 780})
+        work = page.locator(board).bounding_box()
+        layers = page.locator(dock).bounding_box()
+        assert work["x"] + work["width"] <= layers["x"] + 1
+        assert layers["x"] + layers["width"] <= width + 1
+    page.set_viewport_size(size)
+
+
 def check_review_theme(page, port):
     """Use one dev plan and block writes in this test context."""
     url = f"http://127.0.0.1:{port}"
@@ -39,6 +50,17 @@ def check_review_theme(page, port):
         page.emulate_media(color_scheme=mode)
         expect(page.locator("header")).to_have_css("background-color", "rgb(29, 29, 30)")
         assert canvas.screenshot() == before
+    check_dock(page, "#viewport", "aside")
+    expect(page.locator("#expected")).to_be_hidden()
+    page.locator("#manual summary").first.click()
+    expect(page.locator("#expected")).to_be_visible()
+    page.locator("#manual summary").first.click()
+    for layer in ("photo", "boundary"):
+        eye = page.locator(f'[data-eye="{layer}"]')
+        eye.click()
+        assert canvas.screenshot() != before
+        eye.click()
+        assert canvas.screenshot() == before
     if os.getenv("PT_REVIEW_PREVIEW"):
         page.screenshot(path=os.getenv("PT_REVIEW_PREVIEW"))
     page.goto(url + "/dashboard")
@@ -56,6 +78,15 @@ def check(page, folder):
     expect(page.locator("#scene > rect")).to_have_attribute("fill", "#fcfbf7")
     expect(page.locator("#scene polygon")).to_have_attribute("stroke", "#515153")
     expect(page.locator("#scene image")).to_have_count(0)
+    check_dock(page, ".board", "#layerPanel")
+    size = page.viewport_size
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(page.locator("#layerPanel")).to_be_hidden()
+    page.locator("#layerButton").click()
+    expect(page.locator("#layerPanel")).to_be_visible()
+    page.locator("#layerButton").click()
+    page.set_viewport_size(size)
+    expect(page.locator("#layerPanel")).to_be_visible()
     if os.getenv("PT_EXAMPLE"):
         page.screenshot(path=os.getenv("PT_EXAMPLE"))
     page.locator("#file").set_input_files(GOLDEN / "PT-035.png")
@@ -94,7 +125,9 @@ def check(page, folder):
     click(.5,.3)
     page.locator("#centimeters").fill("450")
     page.locator("#rulerForm button.primary").click()
+    page.locator("#properties summary").click()
     expect(page.locator("#scaleLabel")).to_contain_text("px/м")
+    page.locator("#properties summary").click()
     page.locator('[data-tool="wall"]').click()
     for x, y in [(.2,.3),(.45,.3),(.45,.3),(.45,.55)]:
         click(x,y)
@@ -119,6 +152,9 @@ def check(page, folder):
     expect(stage.locator('[data-kind="item"]')).to_have_count(2)
     page.locator("#import").set_input_files(saved)
     expect(stage.locator('[data-kind="item"]')).to_have_count(3)
+    expect(page.locator("#layerPanel")).to_be_visible()
+    page.locator("#layerButton").click()
+    expect(page.locator("#layerPanel")).to_be_hidden()
     page.locator("#layerButton").click()
     page.locator("#lockWalls").click()
     expect(page.locator('[data-tool="wall"]')).to_be_disabled()
