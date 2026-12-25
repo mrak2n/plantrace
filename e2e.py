@@ -49,6 +49,10 @@ def verify(page, photo):
         assert status == "retake"
     else:
         expect(links).to_have_count(3)
+        page.locator("#openEditor").click()
+        expect(page.locator("#scene polygon")).to_be_visible()
+        page.locator("#review").click()
+        page.locator("#reportButton").click()
         with page.expect_download() as downloaded:
             links.get_by_text("plan.svg", exact=True).click()
         assert ElementTree.parse(downloaded.value.path()).getroot().tag.endswith("}svg")
