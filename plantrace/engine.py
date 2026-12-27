@@ -98,7 +98,7 @@ def trace(image, beta):
     return mask, info, area, stats
 
 
-def analyze(raw, *, beta=BETA, long_side=768):
+def analyze(raw, *, beta=BETA, long_side=768, predictor=None):
     start = time.perf_counter()
     source = read_image(raw)
     w, h = source.size
@@ -144,6 +144,22 @@ def analyze(raw, *, beta=BETA, long_side=768):
         status = "review" if flags else "ok"
         if not flags:
             flags.append("Контур устойчив. До экспорта сверьте проёмы с оригиналом")
+    draft = []
+    fallback = False
+    if predictor is not None and status != "retake":
+        wall, segments = predictor(image, mask, source.size)
+        candidate, details = reconstruct(wall)
+        boundary = outline(candidate)
+        status = "review"
+        if boundary and candidate.mean() >= 0.065 and details["cells"] >= 2:
+            area, stats, polygon = candidate, details, boundary
+            draft = segments
+            flags = [f"CubiCasa + Trace · Черновых отрезков — {len(draft)}. Сверьте контур и проёмы."]
+            if details["multiple"]:
+                flags.append("На снимке несколько отдельных областей.")
+        else:
+            fallback = True
+            flags = ["CubiCasa не выделила план. Проверьте контур Trace."]
     contour = [[round(x * w / image.width, 3), round(y * h / image.height, 3)] for x, y in polygon]
     visible = mask & morph(area, 10, True) if polygon else mask
     walls = Image.fromarray(visible)
@@ -163,8 +179,8 @@ def analyze(raw, *, beta=BETA, long_side=768):
     if contour:
         files["plan.svg"] = svg(source.size, contour, walls).encode()
     report = dict(
-        model=VERSION,
-        fallback=False,  # Compatibility with the original response schema.
+        model=VERSION if predictor is None else predictor.version,
+        fallback=fallback,
         status=status,
         reasons=flags,
         source_px=[w, h],
@@ -173,4 +189,7 @@ def analyze(raw, *, beta=BETA, long_side=768):
         **stats,
         elapsed_ms=round((time.perf_counter() - start) * 1000, 1),
     )
+    if predictor is not None:
+        report["draft_walls"] = draft
+        report["contour_source"] = "none" if not contour else "trace" if fallback else "cubi"
     return report, files

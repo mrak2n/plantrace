@@ -279,7 +279,12 @@ function unit() {
   return px>0 ? 1/px : 1;
 }
 function nodeAt(point,attrs) {
-  svg("circle",{cx:point[0],cy:point[1],r:5*unit(),fill:"white",stroke:blue,"stroke-width":1.6*unit(),...attrs},scene);
+  const endpoint=attrs["data-kind"]==="endpoint";
+  const small=endpoint||tool==="wall";
+  const center={cx:point[0],cy:point[1]};
+  if(endpoint)svg("circle",{...center,r:6*unit(),fill:"transparent",...attrs},scene);
+  svg("circle",{...center,r:(small?2:5)*unit(),fill:"white",stroke:blue,
+    "stroke-width":(small?1:1.6)*unit(),...attrs,...(small?{fill:"none","pointer-events":"none"}:{})},scene);
 }
 function render(root,interactive) {
   const {w,h,outline,walls,items,pxPerCm}=plan;
@@ -375,6 +380,39 @@ function snap(point) {
   }
   return nearest.slice();
 }
+const magnet=$("magnet");
+try { magnet.checked=localStorage.getItem("pt-magnet")!=="off"; } catch {}
+magnet.onchange=()=>{try {localStorage.setItem("pt-magnet",magnet.checked?"on":"off");}catch{}};
+function alignFurniture(v,bypass=false){
+  if(!magnet.checked||bypass||["door","window"].includes(v.kind))return;
+  const span=Math.max(plan.w,plan.h), scale=plan.pxPerCm||span/1200;
+  const half=[v.width*scale/2,v.depth*scale/2];
+  const stroke=span/420;
+  const tolerance=10*unit();
+  let best=Infinity, match=null;
+  function consider(a,b,thickness) {
+    const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+    if(length<3*unit())return;
+    const tx=dx/length,ty=dy/length;
+    const along=(v.x-a[0])*tx+(v.y-a[1])*ty;
+    if(along<0||along>length)return;
+    const direction=Math.atan2(dy,dx)*180/Math.PI;
+    const quarter=Math.round((v.angle-direction)/90);
+    const angle=(direction+90*quarter+360)%360;
+    const radius=half[Math.abs(quarter)%2===0?1:0];
+    const distance=(v.y-a[1])*tx-(v.x-a[0])*ty;
+    const delta=Math.sign(distance)*(radius+thickness/2)-distance;
+    if(!distance||Math.abs(delta)>tolerance||Math.abs(delta)>=best)return;
+    const x=v.x-ty*delta,y=v.y+tx*delta;
+    if(x<0||x>plan.w||y<0||y>plan.h)return;
+    match={x,y,angle};best=Math.abs(delta);
+  }
+  if($("showWalls").checked)for(const [a,b] of plan.walls)
+    consider(a,b,plan.pxPerCm?10*scale:stroke*2.7);
+  if($("showOutline").checked)plan.outline.forEach((a,i,arr)=>
+    consider(a,arr[(i+1)%arr.length],signature==="example-v1"?26:original?stroke:stroke*2));
+  if(match)Object.assign(v,match);
+}
 function edgeAt(point) {
   let best=Infinity,index=0;
   plan.outline.forEach((a,i,arr)=>{
@@ -411,7 +449,9 @@ scene.addEventListener("pointerdown",e=>{
   if(tool==="wall"||tool==="measure"){addSegment(p,e);return;}
   if(catalog[tool]){
     const [,width,depth]=catalog[tool];
-    change(()=>plan.items.push({kind:tool,x:p[0],y:p[1],width,depth,angle:0}));
+    const item={kind:tool,x:p[0],y:p[1],width,depth,angle:0};
+    alignFurniture(item,e.altKey);
+    change(()=>plan.items.push(item));
     tool="move"; selected={kind:"item",i:plan.items.length-1}; draw();return;
   }
   const target=e.target.closest("[data-kind]")?.dataset;
@@ -437,6 +477,8 @@ scene.addEventListener("pointermove",e=>{
     const old=before.items[i], v=plan.items[i];
     v.x=clamp(old.x+p[0]-drag.p[0],plan.w);
     v.y=clamp(old.y+p[1]-drag.p[1],plan.h);
+    v.angle=old.angle;
+    alignFurniture(v,e.altKey);
   }
   if(kind==="vertex")plan.outline[i]=p;
   if(kind==="endpoint"){
@@ -450,7 +492,7 @@ scene.addEventListener("pointermove",e=>{
 function endDrag(e) {
   if(!drag || drag.id!==e.pointerId)return;
   const {before}=drag;
-  if(e.type==="pointercancel" || plan.walls.some(([p,q])=>dist(p,q)<.1))plan=before;
+  if(e.type!=="pointerup" || plan.walls.some(([p,q])=>dist(p,q)<.1))plan=before;
   else if(JSON.stringify(plan)!==JSON.stringify(before))record(before);
   drag=null;
   draw();
@@ -489,7 +531,21 @@ $("undo").onclick=()=>historyStep(past,future);
 $("redo").onclick=()=>historyStep(future,past);
 document.addEventListener("keydown",e=>{
   if($("editor").hidden || $("ruler").open || $("file").disabled || e.target.tagName==="INPUT")return;
-  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="z"){
+  if(drag){
+    if(e.key==="Escape"){
+      const {id,before}=drag;
+      drag=null;
+      plan=before;
+      if(scene.hasPointerCapture(id))scene.releasePointerCapture(id);
+      draw();
+    }
+    if(e.metaKey||e.ctrlKey)e.preventDefault();
+    return;
+  }
+  if((e.metaKey||e.ctrlKey)&&e.code==="KeyS"){
+    e.preventDefault();$("project").click();return;
+  }
+  if((e.metaKey||e.ctrlKey)&&e.code==="KeyZ"){
     e.preventDefault();$(e.shiftKey?"redo":"undo").click();
   }
   if(e.key==="Escape")mode("move");
@@ -528,7 +584,7 @@ function validProject(v) {
     Array.isArray(v.outline) && v.outline.length>=3 && v.outline.every(inside) &&
     Array.isArray(v.walls) && v.walls.every(line=>Array.isArray(line)&&line.length===2&&line.every(inside)) &&
     Array.isArray(v.items) && v.items.every(o=>Object.hasOwn(catalog,o.kind)&&inside([o.x,o.y])&&
-      size(o.width)&&size(o.depth)&&[0,90,180,270].includes(o.angle));
+      size(o.width)&&size(o.depth)&&Number.isFinite(o.angle)&&o.angle>=0&&o.angle<360);
 }
 $("import").onchange=async e=>{
   const file=e.target.files[0];e.target.value="";
@@ -545,7 +601,37 @@ async function restore(file){
     mode("move");
   } catch {alert("Откройте JSON проекта, сохранённый для этого снимка.");}
 };
+function section(id) {
+  $("start").hidden=id!=="toStart";
+  $("filename").hidden=id==="toStart"&&!original;
+  $("toResult").disabled=!original;
+  $("toEditor").disabled=!plan;
+  for(const name of ["toStart","toResult","toEditor"]){
+    if(name===id)$(name).setAttribute("aria-current","page");
+    else $(name).removeAttribute("aria-current");
+  }
+  $("upload").hidden=id==="toStart";
+  $("tryExample").textContent=plan&&(original||dirty)?"Продолжить в редакторе":"Открыть пример в редакторе";
+}
+function startPage(){
+  section("toStart");
+  for(const id of ["editor","result","layerButton","history","files","review"])$(id).hidden=true;
+  $("status").textContent="";
+}
+$("toStart").onclick=startPage;
+$("toResult").onclick=()=>editing(false);
+$("toEditor").onclick=()=>editing(true);
+$("pick").onclick=()=>$("file").click();
+$("tryExample").onclick=()=>plan?editing(true):example();
+const localDocker=["8874","8878"].includes(location.port)&&location.hostname==="127.0.0.1";
+const hybrid=location.port==="8878";
+$("engineName").textContent=hybrid?"CubiCasa + Trace":"Trace";
+$("startModel").textContent=$("engineName").textContent+" · локальная обработка";
+$("alternative").hidden=!localDocker;
+$("alternative").href=hybrid?"http://127.0.0.1:8874/":"http://127.0.0.1:8878/";
+$("alternative").textContent=hybrid?"Открыть Trace ↗":"Открыть CubiCasa + Trace ↗";
 function editing(on) {
+  section(on?"toEditor":"toResult");
   closeMenus();
   $("layerButton").hidden=$("editor").hidden=$("history").hidden=$("files").hidden=!on;
   $("review").hidden=!on||!original;
@@ -595,13 +681,14 @@ function example() {
   resetDocument(apartment(),"Пример","example-v1",null);
   editing(true);
 }
-$("home").onclick=example;
+$("home").onclick=startPage;
+$("home").title="К загрузке";$("home").setAttribute("aria-label","К загрузке");
 async function load(file) {
   if(!file||$("file").disabled)return;
   if(!replaceAllowed())return;
   $("upload").disabled=$("file").disabled=true;
   $("status").textContent="Обработка…";
-  document.querySelector("main").inert=true;
+  document.querySelector("main").inert=$("flow").inert=$("home").disabled=true;
   $("history").inert=$("files").inert=$("review").inert=true;
   try {
     if(file.size>8388608)throw Error("Файл больше 8 МиБ");
@@ -614,7 +701,7 @@ async function load(file) {
     const {report,files}=data;
     const [w,h]=report.source_px;
     const retake=report.status==="retake";
-    resetDocument(retake?null:{w,h,outline:copy(report.contour),pxPerCm:null,walls:[],items:[]},
+    resetDocument(retake?null:{w,h,outline:copy(report.contour),pxPerCm:null,walls:copy(report.draft_walls||[]),items:[]},
                   file.name,key,URL.createObjectURL(file));
     reviewStatus=({ok:"Контур устойчив",review:"Нужна проверка",retake:"Переснимите лист"})[report.status];
     $("run").textContent="Запуск "+data.id;
@@ -636,7 +723,7 @@ async function load(file) {
     $("status").textContent=err.message;
   }finally{
     $("file").disabled=$("upload").disabled=false;
-    document.querySelector("main").inert=false;
+    document.querySelector("main").inert=$("flow").inert=$("home").disabled=false;
     $("history").inert=$("files").inert=$("review").inert=false;
   }
 }
@@ -647,3 +734,4 @@ drop.ondragleave=()=>drop.classList.remove("over");
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");load(e.dataTransfer.files[0]);};
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true;}};
 example();
+if(localDocker)startPage();

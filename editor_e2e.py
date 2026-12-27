@@ -74,6 +74,8 @@ def check(page, folder):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.set_default_timeout(4500)
     page.goto(BASE)
+    if page.locator("#start").is_visible():
+        page.locator("#tryExample").click()
     expect(page.locator("header")).to_have_css("background-color", "rgb(29, 29, 30)")
     expect(page.locator("#scene > rect")).to_have_attribute("fill", "#fcfbf7")
     expect(page.locator("#scene polygon")).to_have_attribute("stroke", "#515153")

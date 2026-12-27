@@ -102,6 +102,22 @@ def geometry(row, final):
         # Clockwise in photo coordinates. Reject folded or flattened corners.
         if any(orient(corners[i - 2], corners[i - 1], p) <= 0 for i, p in enumerate(corners)):
             raise ValueError("Углы спорной зоны пересекаются или лежат на одной линии")
+    probes = row.get("probes", [])
+    if not isinstance(probes, list) or len(probes) > 500 or (probes and row["split"] != "train"):
+        raise ValueError("Метки проёмов допустимы только для обучения")
+    seen = set()
+    for mark in probes:
+        if not isinstance(mark, list) or len(mark) != 3 or mark[0] not in ("door","window","solid"):
+            raise ValueError("Неизвестный класс метки")
+        point(mark[1:])
+        xy = tuple(mark[1:])
+        if xy in seen:
+            raise ValueError("Две метки в одной точке")
+        seen.add(xy)
+        for zone in zones:
+            pts = zone_points(zone)
+            if all(orient(pts[i-1], pts[i], xy) >= 0 for i in range(4)):
+                raise ValueError("Перенесите метку за пределы спорного участка")
     for a, b in row["walls"]:
         point(a)
         point(b)
@@ -216,8 +232,35 @@ class Store:
         validate([r])
         raw = checked_image(self.dataset / "index.csv", r)
         if fixed == "train":
-            if min(map(len, labelled_pixels(read_image(raw), r))) < 20:
-                raise ValueError("Не хватает штрихов стен или помех для обучения")
+            result = self.ink_counts(raw, r)
+            if result["warning"]:
+                raise ValueError(result["warning"])
+
+    @staticmethod
+    def ink_counts(raw, row):
+        stats = {}
+        try:
+            neg, pos = labelled_pixels(read_image(raw), row, stats=stats)
+        except ValueError as exc:
+            if str(exc) != "contradictory labels":
+                raise
+            raise ValueError("Рамка помех задевает штрих стены. Оставьте небольшой зазор.") from exc
+        warning = ""
+        if len(neg) < 20:
+            warning = f"Помехи — {len(neg)} из 20 примеров. Обведите розовой рамкой цифры вдали от стен."
+        elif len(pos) < 20:
+            warning = f"Стены — {len(pos)} из 20 примеров. Отметьте длинный горизонтальный или вертикальный штрих."
+        return dict(stats, walls=len(pos), negative=len(neg), warning=warning)
+
+    def preview(self, body):
+        """Use the same train sampler as approval, without modifying a decision."""
+        key = body["id"]
+        if self.fixed.get(key) != "train":
+            raise ValueError("Проверка штрихов доступна только на обучающих планах")
+        old = next(r for r in self.rows() if r["id"] == key)
+        row = dict(old, walls=body["walls"], negative=body["negative"])
+        geometry(row, False)
+        return self.ink_counts(checked_image(self.dataset / "index.csv", row), row)
 
     def save(self, body):
         old = next((r for r in self.rows() if r["id"] == body["id"]), None)
@@ -230,6 +273,8 @@ class Store:
         if final and (body.get("checked") is not True or body.get("groups") is not True):
             raise ValueError("Нужна личная проверка геометрии и групп")
         r = old | {k: body[k] for k in EDITABLE}
+        if "probes" in body and (body["probes"] or "probes" in old):
+            r["probes"] = body["probes"]
         if "unknown" in body:
             zones = body["unknown"]
             if not isinstance(zones, list) or len(zones) != len(old.get("unknown", [])):

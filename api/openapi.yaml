@@ -67,6 +67,16 @@
               }
             }
           },
+          "408": {
+            "description": "Upload timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "413": {
             "description": "Over 8 MiB",
             "content": {
@@ -223,8 +233,26 @@
               },
               "fallback": {
                 "type": "boolean",
-                "enum": [false],
-                "description": "Поле совместимости. Резервная модель отключена."
+                "description": "В гибридном режиме использован резервный контур Trace."
+              },
+              "contour_source": {
+                "type": "string",
+                "enum": ["cubi", "trace", "none"]
+              },
+              "draft_walls": {
+                "description": "Черновые отрезки гибрида в пикселях исходного снимка.",
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {"type": "number"}
+                  }
+                }
               },
               "diagonal_pixels": {
                 "type": "integer"

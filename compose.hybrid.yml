@@ -1,0 +1,62 @@
+services:
+  hybrid:
+    build:
+      context: .
+      dockerfile: Dockerfile.hybrid
+    environment:
+      JOURNAL_URL: http://journal:8001/runs
+      CUBI_WEIGHTS: /models/cubi.pkl
+    depends_on:
+      journal:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ${CUBI_FILE:-../private/model/pt002-compare/model_best_val_loss_var.pkl}
+        target: /models/cubi.pkl
+        read_only: true
+        bind:
+          create_host_path: false
+    ports: ["127.0.0.1:8878:8000"]
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    mem_limit: 3g
+    cpus: 4
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+  review:
+    build:
+      context: .
+      dockerfile: Dockerfile.review
+    user: "${PT_UID:-501}:${PT_GID:-20}"
+    environment:
+      PT_HISTORY: /history/plantrace.sqlite3
+    ports: ["127.0.0.1:8875:8875"]
+    volumes:
+      - history:/history:ro
+      - type: bind
+        source: ../../dataset
+        target: /work/dataset
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./docs/quality/pilot
+        target: /work/Plantrace/portfolio/docs/quality/pilot
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ../private/review
+        target: /work/Plantrace/private/review
+        bind: {create_host_path: false}
+    read_only: true
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8875/',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s

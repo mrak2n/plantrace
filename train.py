@@ -2,6 +2,8 @@
 
 import argparse
 import json
+from collections import defaultdict
+from math import gcd
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +14,32 @@ from plantrace.engine import read_image
 from plantrace.vision import contrast, features, resize
 
 
-def labelled_pixels(image, row):
+def connected_strokes(lines):
+    """Combine exact collinear runs before scaling. Never bridge even a one-pixel gap."""
+    groups = defaultdict(list)
+    for line in lines:
+        a, b = sorted(tuple(p) for p in line)
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        step = gcd(dx, dy)
+        if not step:
+            continue
+        dx, dy = dx // step, dy // step
+        groups[dx, dy, dx * a[1] - dy * a[0]].append((a, b))
+    for group in groups.values():
+        ordered = sorted(group)
+        start, end = ordered[0]
+        count = 1
+        for a, b in ordered[1:]:
+            if a > end:
+                yield (start, end), count
+                start, end, count = a, b, 1
+            else:
+                end = max(end, b)
+                count += 1
+        yield (start, end), count
+
+
+def labelled_pixels(image, row, *, stats=None):
     """Sample only labelled ink. Unknown ink and diagonal probes are ignored."""
     small = resize(image)
     scale = np.divide(small.size, image.size)
@@ -30,11 +57,13 @@ def labelled_pixels(image, row):
         if x1 >= x2 or y1 >= y2:
             raise ValueError("invalid negative box")
         ImageDraw.Draw(negative).rectangle(scaled([[x1, y1], [x2, y2]]).ravel().tolist(), 1)
-    for line in row["walls"]:
+    used = 0
+    for line, count in connected_strokes(row["walls"]):
         points = scaled(line)
         lengths = np.abs(points[1] - points[0])
         if max(lengths) < 12 or min(lengths) > max(lengths) * 0.1:
             continue
+        used += count
         target = axes[int(np.argmax(lengths))]
         ImageDraw.Draw(target).line(points.ravel().tolist(), 1, 7)
     neg = np.asarray(negative)
@@ -46,6 +75,8 @@ def labelled_pixels(image, row):
         x = features(a)
         for label, mask in enumerate((neg, np.asarray(axes[i]))):
             examples[label].append(x[a & (mask.T if i else mask)])
+    if stats is not None:
+        stats.update(used=used, total=len(row["walls"]))
     return tuple(np.concatenate(group) for group in examples)
 
 

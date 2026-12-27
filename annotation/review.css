@@ -206,3 +206,23 @@ header .group button:enabled:hover,#list button:enabled:hover {background:var(--
   #manual .pair{gap:5px}
   #manual footer button{font-size:12px}
 }
+
+main {height:calc(100dvh - var(--bar) - 44px)}
+nav.flow {flex-direction:row;border-right:none}
+#openings p {font-size:12px;color:var(--muted);margin:7px 4px 12px}
+#openings div {display:flex;flex-wrap:wrap;gap:6px}
+#openings button {font-size:12px}
+#openings button:before {content:"";width:9px;height:9px;border-radius:50%;background:#795438}
+#openings [data-mode=door]:before {background:#ad39e0}
+#openings [data-mode=window]:before {background:#0085af}
+#openings button[aria-pressed=true] {outline:1px solid var(--ink);background:var(--selected)}
+#strokeHint {font-size:12px;color:var(--muted);padding:10px 6px}
+#modeHint,#openingHint {font-size:12px;line-height:1.45;color:var(--muted);padding:4px 6px}
+#openings #openingHint {margin:8px 0 0}
+#strokeHint.error {color:var(--error)}
+
+#snapControl {margin:10px 6px;font-size:13px}
+#openings div + div {margin-top:7px}
+#openings [data-mode=cutDoor]:before {background:none;border:solid #ad39e0;border-width:0 2px;border-radius:0}
+
+#openings #joinMarks::before {content:none}

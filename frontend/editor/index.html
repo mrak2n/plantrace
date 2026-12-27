@@ -34,7 +34,28 @@
  <button id="upload" class="primary" aria-label="Выбрать план"></button>
  <input type="file" id="file" hidden accept="image/png,image/jpeg,image/webp">
 </header>
+<nav class="flow" id="flow" aria-label="Разделы Plantrace">
+ <button id="toStart">Загрузка</button>
+ <button id="toResult">Результат</button>
+ <button id="toEditor">Редактор</button>
+ <span id="engineName"></span>
+ <a id="annotate" href="http://127.0.0.1:8875/" target="_blank" rel="noopener" title="Открыть обучающие планы в новой вкладке">Разметка ↗</a>
+</nav>
 <main>
+ <section id="start" hidden>
+  <div class="dropbox">
+   <svg width="66" height="66" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+     <path d="M7 56V8H56V34H37V56ZM31 8V24M7 34H20M28 34H37"/>
+     <path d="M51 58V42M43 50L51 42L59 50" stroke-linecap="round"/>
+   </svg>
+   <h1>Загрузите план квартиры</h1>
+   <p>Перетащите фото сюда или выберите файл</p>
+   <button id="pick" class="primary">Выбрать фото</button>
+   <small>PNG, JPEG или WebP · до 8 МиБ</small>
+   <button id="tryExample">Открыть пример в редакторе</button>
+  </div>
+  <div class="runtime"><span id="startModel"></span><a id="alternative" target="_blank" rel="noopener"></a></div>
+ </section>
  <section id="editor">
   <div class="board"><svg id="scene" xmlns="http://www.w3.org/2000/svg" aria-label="Редактируемый план"></svg></div>
   <div class="panel" id="tools" role="toolbar" aria-label="Инструменты">
@@ -52,6 +73,9 @@
    <h2>Слои</h2>
    <div id="layers"></div>
    <div id="fade" class="row"><input type="range" min="0" max="100" value="68" id="opacity" aria-label="Непрозрачность фото"><output id="percent">68%</output></div>
+   <label class="magnet" title="Привязка края мебели к видимым стенам. Alt временно отключает магнит">
+    <input id="magnet" type="checkbox" role="switch" checked>Магнит к стенам
+   </label>
    <details class="settings" id="properties">
     <summary>Параметры</summary>
     <div class="row"><span>Масштаб</span><output id="scaleLabel"></output></div>

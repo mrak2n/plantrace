@@ -116,3 +116,25 @@ if __name__ == "__main__":
     print(f"{args.output} alerts={alerts}")
     if args.gate and alerts:
         raise SystemExit(1)
+
+
+def recent(path):
+    """Render a read-only view of committed analyses. No HTTP uptime inference."""
+    import sqlite3
+    from contextlib import closing
+
+    if not Path(path).exists():
+        return report_page("<p>В журнале ещё нет запусков.</p>")
+    try:
+        with closing(sqlite3.connect(Path(path).as_uri()+"?mode=ro", uri=True, timeout=1)) as db:
+            rows = db.execute(
+                "SELECT created_utc, model, status, elapsed_ms, id FROM run "
+                "ORDER BY created_utc DESC, rowid DESC LIMIT 50"
+            ).fetchall()
+    except sqlite3.Error:
+        return report_page("<p>Журнал недоступен. Обновите страницу через несколько секунд.</p>")
+    cells = "".join("<tr>"+"".join(f"<td>{escape(str(v))}</td>" for v in row)+"</tr>" for row in rows)
+    return report_page("<h2>Последние запуски</h2>"
+                       "<small>До 50 записей из журнала Docker. Обновите страницу для повторной сверки.</small>"
+                       "<table><tr><th>Время UTC</th><th>Модель</th><th>Решение</th>"
+                       "<th>Обработка, мс</th><th>ID запуска</th></tr>"+cells+"</table>")

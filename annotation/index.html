@@ -17,6 +17,10 @@
 <a id="dashboard" href="/dashboard" target="_blank" rel="noopener noreferrer" aria-label="Диагностика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg></a>
 <button id="help" aria-label="Справка"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2l-2 2v1m0 3h.01"/></svg></button>
 </header>
+<nav class="flow" aria-label="Разделы Plantrace">
+ <a href="http://127.0.0.1:8878/" target="_blank" rel="noopener">Загрузка и редактор ↗</a>
+ <strong aria-current="page">Разметка</strong>
+</nav>
 <main>
 <nav aria-label="Список планов">
 <select id="filter" aria-label="Фильтр"><option value="review">Проверка</option><option value="extra">На замену</option><option value="">Все планы</option><option value="dev">Разработка</option><option value="train">Обучение</option><option value="reserve">Резерв</option><option value="blind">Слепая проверка</option><option value="pending">Без решения</option><option value="done">Проверены</option></select>
@@ -68,12 +72,20 @@
 <div class="layer-preview"><img id="photoThumb" alt=""></div>Фото
 </div>
 </div>
+<label class="check" id="snapControl" hidden><input type="checkbox" id="snapWalls" checked>Привязка к стенам</label>
+<p id="modeHint" role="status" hidden></p>
+<p id="strokeHint" hidden></p>
+<details id="openings" class="settings" hidden>
+<summary>Проёмы · <output id="probesCount">0</output></summary>
+<div><button data-mode="door">Дверь</button><button data-mode="window">Окно</button><button data-mode="solid">Стена без проёма</button></div>
+<div><button data-mode="cutDoor">Вырезать дверь</button><button id="joinMarks" data-mode="joinMarks" hidden>Объединить точки</button></div>
+<p id="openingHint" role="status" hidden></p>
+</details>
 <details id="manual" class="settings">
 <summary>Ручная проверка <span id="state"></span></summary>
 <div class="parameters">
 <div class="step" id="outlineStep">
 <h3><span class="num">1</span><span id="outlineTitle">Граница квартиры</span></h3>
-<p class="context" id="context"></p>
 <label for="expected" class="sr">Ожидаемый результат</label>
 <select id="expected">
 <option value="ok">План читается</option>
@@ -101,7 +113,6 @@
 <label>Заметка<textarea id="note" rows="3" maxlength="1200"></textarea></label>
 
 <details id="metadata"><summary>Группы и выборка</summary>
-<p class="caption">Оставь неизвестные коды пустыми.</p>
 <div class="pair"><label>Выборка<select id="split"><option value="train">train</option><option value="dev">dev</option><option value="reserve">Резерв</option><option value="blind">blind</option></select></label>
 <label>Квартира<input id="apartment" maxlength="80"></label></div>
 <div class="pair"><label>Серия<input id="series" maxlength="80"></label><label>Источник<input id="source" maxlength="80"></label></div>
@@ -119,13 +130,14 @@
 <dialog id="gallery" aria-labelledby="galleryTitle">
 <div class="bar"><h2 id="galleryTitle">Сравнение планов</h2><div class="grow"></div>
 <button id="backGallery" hidden>Все планы</button><button id="closeGallery">Готово</button></div>
-<p class="caption" id="galleryTip">Ищи ту же квартиру, в том числе зеркальную. Нажми на снимок, чтобы увеличить.</p>
 <div class="comparison"><figure id="current"></figure><div id="others"></div><figure id="candidate" hidden></figure></div>
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle"><div class="bar"><h2 id="guideTitle">Как проверить план</h2><div class="grow"></div><button id="dismiss" aria-label="Закрыть"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <ol class="guideSteps">
 <li><strong>Сравни с оригиналом.</strong> Нажми глазок над планом, чтобы переключить вид. Удерживай глазок или пробел для быстрой сверки. Глазки справа скрывают слои по отдельности.</li>
 <li><strong>Проверь общий контур.</strong> Веди синюю линию по внутреннему краю наружных стен, через вход продолжай линию стены. Комнаты отдельно не обводи.</li>
+<li><strong>На обучении проверь штрихи.</strong> Веди линию по тёмному штриху. У толстой стены с двумя штрихами отметь каждый отдельно. Толщина линии на экране не задаёт толщину стены в сантиметрах. Останавливайся у проёма. Между двумя штрихами оставляй зазор. Выдели прямоугольником помехи, например подписи, вдали от стен. Необязательно обводить все линии.</li>
+<li><strong>Отметь проёмы.</strong> Точка означает один уверенный пример класса. Пропущенные места не считаются фоном. Спорные зоны оставляй без точек.</li>
 <li><strong>Выбери результат.</strong> UC1 — план понятен. UC2 — есть спорные места. UC3 — без другого снимка нельзя восстановить границу, контур пустой.</li>
 <li><strong>Сверь спорные зоны.</strong> Нажми на жёлтый пунктир и перетащи нужный угол. Чтобы сдвинуть зону целиком, тяни за середину. Вернись к синей линии кнопкой «Контур». Отдельно укажи, где балкон.</li>
 <li><strong>Сравни планы.</strong> Проверь совпадения комнат и проходов, в том числе зеркальные. Не знаешь код квартиры, серии или источника — оставь поле пустым.</li>

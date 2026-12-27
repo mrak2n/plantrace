@@ -3,6 +3,7 @@
 import argparse
 import json
 import mimetypes
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
@@ -40,6 +41,9 @@ def handler(store):
             if not self.allowed():
                 return self.respond({}, status=403)
             if self.path == "/dashboard":
+                if history := os.environ.get("PT_HISTORY"):
+                    from monitoring.dashboard import recent
+                    return self.respond(recent(history).encode(), "text/html; charset=utf-8")
                 snapshot = ROOT / "monitoring" / "dashboard.html"
                 if not snapshot.is_file():
                     from monitoring.dashboard import report_page
@@ -64,7 +68,7 @@ def handler(store):
         def do_POST(self):
             if (
                 not self.allowed()
-                or self.path != "/save"
+                or self.path not in ("/save", "/preview")
                 or self.headers.get("Origin") != "http://" + self.headers["Host"]
                 or self.headers.get_content_type() != "application/json"
             ):
@@ -75,7 +79,11 @@ def handler(store):
                     raise ValueError("Недопустимый размер записи")
                 body = json.loads(self.rfile.read(n))
                 with lock:
-                    result = store.save(body)
+                    if self.path == "/preview":
+                        result = store.preview(body)
+                    else:
+                        # Keep already open clients working without changing stored decisions.
+                        result = {"probes": [], "unknown": []} | store.save(body)
                 self.respond(result)
             except (TypeError, KeyError, ValueError, IndexError) as e:
                 self.respond({"error": str(e)}, status=400)
@@ -86,6 +94,7 @@ def handler(store):
 def main():
     parser = argparse.ArgumentParser(description="Сверка разметки без прогноза модели")
     parser.add_argument("mode", choices=["serve", "check", "golden", "export"], default="serve", nargs="?")
+    parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8875)
     args = parser.parse_args()
     store = Store(ROOT.parent.parent / "dataset", ROOT.parent / "private/review")
@@ -107,7 +116,7 @@ def main():
         except ValueError as e:
             parser.error(str(e))
         return
-    with ThreadingHTTPServer(("127.0.0.1", args.port), handler(store)) as server:
+    with ThreadingHTTPServer((args.host, args.port), handler(store)) as server:
         print(f"http://127.0.0.1:{server.server_port}/", flush=True)
         try:
             server.serve_forever()

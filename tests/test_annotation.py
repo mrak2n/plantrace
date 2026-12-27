@@ -7,12 +7,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
-from annotation.store import Store, check_groups, review_queue, simple, zone_points
 from annotation.bundle import check
+from annotation.store import Store, check_groups, review_queue, simple, zone_points
 from evals import checked_image, validate
-from plantrace.engine import read_image
 from pilot import LABELS, dataset
+from plantrace.engine import read_image
 
 
 @unittest.skipUnless(Path("docs/quality/pilot/labels.json").is_file(), "local dataset required")
@@ -62,6 +61,21 @@ class Review(unittest.TestCase):
 
     def open(self):
         return Store(self.root, self.root, self.pilot)
+
+    def test_sample_preview_is_read_only_and_train_only(self):
+        with self.assertRaisesRegex(ValueError, "обучающих"):
+            self.store.preview(self.row)
+        data = dict(self.row, split="train")
+        for file in [self.pilot, self.root / "drafts.json"]:
+            file.write_text(json.dumps([data]))
+        store = self.open()
+        result = store.preview(dict(data, walls=[[[10, 10], [12, 12]], [[15, 15], [95, 15]]]))
+        self.assertEqual((result["used"], result["total"], result["negative"]), (1, 2, 0))
+        self.assertIn("Помехи", result["warning"])
+        with self.assertRaisesRegex(ValueError, "задевает"):
+            store.preview(dict(data, walls=[[[15, 15], [95, 15]]], negative=[[20, 10, 35, 18]]))
+        self.assertFalse(store.state.exists())
+        self.assertFalse(store.rows()[0]["walls"])
 
     def test_explicit_review_and_version(self):
         with self.assertRaises(ValueError):

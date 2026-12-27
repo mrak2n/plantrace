@@ -15,6 +15,16 @@ from database import record
 from plantrace.engine import LIMIT, VERSION, InputError, analyze
 
 
+if weights := os.getenv("CUBI_WEIGHTS"):
+    from functools import partial
+
+    from plantrace.hybrid import Predictor
+
+    predictor = Predictor(weights)
+    analyze = partial(analyze, predictor=predictor)
+    VERSION = predictor.version
+
+
 class LocalRequestHandler(WSGIRequestHandler):
     # The single WSGI worker must not wait indefinitely on an idle connection.
     timeout = 2

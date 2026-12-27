@@ -96,7 +96,7 @@ class Design(unittest.TestCase):
         spec = json.loads(Path("api/openapi.yaml").read_text())
         self.assertEqual(
             set(spec["paths"]["/v1/plans"]["post"]["responses"]),
-            {"200", "400", "413", "415", "422", "503"},
+            {"200", "400", "408", "413", "415", "422", "503"},
         )
 
     @unittest.skipUnless(Path("docs/quality/pilot/labels.json").is_file(), "local dataset required")

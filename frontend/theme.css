@@ -96,3 +96,16 @@ body > header .brand strong {font-weight:inherit}
   transform:rotate(-45deg);margin:0 4px 0 auto;color:var(--muted);
 }
 .settings[open] > summary::after {transform:rotate(45deg)}
+
+.flow {box-sizing:border-box;display:flex;align-items:center;gap:6px;min-height:44px;height:44px;flex-shrink:0;
+  background:var(--paper);border-bottom:1px solid var(--line);padding:0 16px;font-size:13px}
+.flow a,.flow strong,.flow button {color:var(--muted);font:inherit;text-decoration:none;padding:0 11px;
+  height:30px;display:inline-flex;align-items:center;white-space:nowrap;border-radius:8px;justify-content:center}
+.flow [aria-current=page] {background:var(--selected);color:var(--ink);font-weight:600}
+.flow a:hover,.flow button:enabled:hover {color:var(--ink);background:var(--soft)}
+.flow span {margin-left:auto;color:var(--muted);font-size:12px}
+@media (max-width:740px) {
+  .flow {gap:2px;padding:0 6px;font-size:12px}
+  .flow button,.flow a,.flow strong {padding:0 7px}
+  .flow span {display:none}
+}
